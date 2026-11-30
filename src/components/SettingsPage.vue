@@ -4,6 +4,7 @@ import { tryApi } from '../lib/api'
 import { showToast } from '../lib/toast'
 import type { Desk, Member } from '../types'
 import AppIcon from './AppIcon.vue'
+import CalendarFeedSettings from './CalendarFeedSettings.vue'
 import PasswordSettings from './PasswordSettings.vue'
 
 const props = defineProps<{ member: Member }>()
@@ -99,6 +100,8 @@ onMounted(async () => {
         </span>
       </label>
     </section>
+
+    <CalendarFeedSettings />
 
     <PasswordSettings :member="member" @update:member="emit('update:member', $event)" />
   </div>

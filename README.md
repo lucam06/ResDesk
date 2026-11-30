@@ -15,6 +15,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - **Wochenleiste** mit Belegung je Tag, **„Dein Tag“** mit den eigenen Buchungen
 - **Silent Room als Zeitleiste**: Zeitraum ziehen bzw. Start und Ende antippen
 - **Meine Buchungen**: alle kommenden Buchungen, Export in den Kalender (.ics)
+- **Kalender-Abo**: persönliche Adresse für Outlook, Apple oder Google Kalender, die sich selbst
+  aktuell hält (Einstellungen → Kalender-Abo)
 - **Platz regelmäßig buchen**, z. B. jeden Dienstag für 8 Wochen (belegte Tage werden übersprungen).
   Serien lassen sich später bearbeiten oder mit einem Klick komplett beenden
 - **Wochenübersicht**: wer ist wann im Büro

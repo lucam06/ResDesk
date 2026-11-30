@@ -399,3 +399,42 @@
 .switch__hint {
   display: block;
 }
+
+/* Kalender-Abo */
+.copy-field {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.copy-field input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+}
+
+.feed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.feed-help {
+  font-size: var(--text-sm);
+}
+
+.feed-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.feed-help ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-left: var(--space-4);
+  list-style: disc;
+  color: var(--muted);
+}

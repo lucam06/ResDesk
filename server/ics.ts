@@ -35,7 +35,12 @@ function fold(line: string): string {
   return parts.join('\r\n')
 }
 
-export function buildIcs(events: IcsEvent[], method: 'PUBLISH' | 'CANCEL' = 'PUBLISH'): string {
+export function buildIcs(
+  events: IcsEvent[],
+  method: 'PUBLISH' | 'CANCEL' = 'PUBLISH',
+  /** Für Kalender-Abos: Name des Kalenders und wie oft Kalender-Apps neu laden sollen */
+  feed?: { name: string; refreshMinutes: number },
+): string {
   const stamp = utc(new Date())
   const lines = [
     'BEGIN:VCALENDAR',
@@ -44,6 +49,13 @@ export function buildIcs(events: IcsEvent[], method: 'PUBLISH' | 'CANCEL' = 'PUB
     'CALSCALE:GREGORIAN',
     `METHOD:${method}`,
   ]
+  if (feed) {
+    lines.push(
+      `X-WR-CALNAME:${escape(feed.name)}`,
+      `REFRESH-INTERVAL;VALUE=DURATION:PT${feed.refreshMinutes}M`,
+      `X-PUBLISHED-TTL:PT${feed.refreshMinutes}M`,
+    )
+  }
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${stamp}`)
     if (typeof e.start === 'string') {
