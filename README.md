@@ -53,15 +53,23 @@ src/                     Frontend (Vue)
   config.ts              Buchungszeiten des Raums
 public/                  Favicon, App-Icons, Web-App-Manifest
 server/                  Backend (wird von Node.js direkt als TypeScript ausgeführt)
-  index.ts               Einstieg: Migrationen, Aufräumjob, Serverstart
+  index.ts               Einstieg: Migrationen, Aufräum- und Check-in-Job, Serverstart
   app.ts                 Die HTTP-App mit allen Routen (auch für Tests)
-  auth.ts                Login per Code oder Passwort, Sitzungen
+  auth.ts, password.ts   Login per Code oder Passwort, Sitzungen
+  security.ts            Herkunftsprüfung, Begrenzung pro Absender, Sicherheits-Header
   bookings.ts, series.ts Buchungen und regelmäßige Buchungen
-  me.ts, admin.ts        Profil/Kalenderexport und Verwaltung
+  rules.ts, holidays.ts  Buchungsregeln und gesetzliche Feiertage
+  watches.ts, checkin.ts „Benachrichtigen, wenn frei“ und Check-in/Freigabe
+  events.ts              Live-Aktualisierung (Server-Sent Events)
+  me.ts                  Profil, Kalenderexport und Kalender-Abo
+  admin.ts, stats.ts     Verwaltung und Auslastung
+  cleanup.ts             Alte Daten löschen (vorher anonyme Nutzung für die Statistik merken)
   cli.ts                 Mitglieder verwalten
 db/migrations/           SQL-Schema, wird beim Start automatisch eingespielt
-test/                    API-Tests (gegen eine Test-Datenbank) und Unit-Tests
-compose.yaml             Betrieb: App + Datenbank
+ops/backup.sh            Tägliche Datensicherung (Dienst „backup“)
+test/api, test/unit      API-Tests (gegen eine Test-Datenbank) und Unit-Tests
+test/e2e                 Browser-Tests inkl. Barrierefreiheit (Playwright)
+compose.yaml             Betrieb: App + Datenbank + Datensicherung
 .devcontainer/           Entwicklung: Dev-Container + Datenbank + Mail-Testpostfach
 ```
 
