@@ -7,7 +7,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - Login per 8-stelligem Einmal-Code an die Firmen-E-Mail, nur für freigeschaltete Personen.
   Optional kann jede Person unter *Einstellungen* ein Passwort festlegen und sich damit anmelden
   (scrypt-Hash, nach 5 Fehlversuchen 15 Minuten gesperrt; Admins können Passwörter zurücksetzen)
-- Buchungen werden nach 30 Tagen automatisch gelöscht
+- Buchungen werden nach 30 Tagen automatisch gelöscht; für die Auslastungsstatistik bleibt nur
+  anonym erhalten, welcher Platz an welchem Tag belegt war (gut ein Jahr lang)
 
 **Funktionen**
 
@@ -26,6 +27,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - **Lieblingsplatz** mit Ein-Klick-Buchung, optional **Bestätigung per E-Mail** mit Kalenderdatei
 - **Verwaltung im Browser** für Admins: Mitglieder, Plätze & Räume und ein **Grundriss-Editor**
   (Plätze/Räume per Klick oder Ziehen anordnen, Stuhlseite, Rastergröße)
+- **Auslastung** für Admins: Platzauslastung nach Wochentag, pro Woche und pro Platz, Raumstunden
+  und Freigaben – nur Zählungen, ohne Personen
 - **Live-Aktualisierung**: Buchungen anderer erscheinen sofort, ohne Neuladen
 - **Buchungsregeln** (Verwaltung → Regeln): wie weit im Voraus gebucht werden darf, wie lange der
   Raum am Stück belegt werden darf und gesetzliche Feiertage eines Bundeslands sperren

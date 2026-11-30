@@ -34,6 +34,11 @@
   --booked: #e9ecf1;
   --booked-text: #3d4655;
 
+  /* Diagramme (validiert: Kontrast ≥ 3:1 zur Kartenfläche) */
+  --chart-bar: #2563eb;
+  --chart-track: #dce6fd; /* hellere Stufe derselben Farbe */
+  --chart-grid: #e7eaf0;
+
   /* Form */
   --radius-sm: 6px;
   --radius: 10px;
@@ -93,6 +98,10 @@
     --warning-soft: #32260f;
     --booked: #252b36;
     --booked-text: #c3c9d4;
+
+    --chart-bar: #4a80f5;
+    --chart-track: #1f2b47;
+    --chart-grid: #262c37;
 
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.25);

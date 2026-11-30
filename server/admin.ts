@@ -6,6 +6,7 @@ import { publish } from './events.ts'
 import { STATES } from './holidays.ts'
 import { readJson } from './http.ts'
 import { getRules, parseRules, saveRules } from './rules.ts'
+import { computeStats } from './stats.ts'
 
 export const admin = new Hono<AuthEnv>()
 
@@ -138,6 +139,13 @@ for (const kind of ['desks', 'rooms'] as const) {
     return c.json({ ok: true })
   })
 }
+
+// ---- Auslastung ----
+admin.get('/stats', ...guard, async (c) => {
+  const weeks = Number(c.req.query('weeks') ?? 8)
+  if (![4, 8, 12, 26, 52].includes(weeks)) return c.json({ error: 'Zeitraum: 4, 8, 12, 26 oder 52 Wochen.' }, 400)
+  return c.json(await computeStats(weeks))
+})
 
 // ---- Buchungsregeln ----
 admin.get('/rules', ...guard, async (c) => c.json({ rules: await getRules(), states: STATES }))

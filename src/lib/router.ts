@@ -5,8 +5,8 @@ export type View = 'buchen' | 'meine' | 'woche' | 'einstellungen' | 'admin'
 const VIEWS: View[] = ['buchen', 'meine', 'woche', 'einstellungen', 'admin']
 
 /** Unterseiten der Verwaltung */
-export type AdminSection = 'mitglieder' | 'plaetze' | 'grundriss' | 'regeln'
-const ADMIN_SECTIONS: AdminSection[] = ['mitglieder', 'plaetze', 'grundriss', 'regeln']
+export type AdminSection = 'mitglieder' | 'plaetze' | 'grundriss' | 'regeln' | 'auslastung'
+const ADMIN_SECTIONS: AdminSection[] = ['mitglieder', 'plaetze', 'grundriss', 'regeln', 'auslastung']
 
 function parse() {
   const [name, sub] = location.hash.replace(/^#\/?/, '').split('/')
