@@ -4,6 +4,7 @@ import type { ISql } from 'postgres'
 import { requireAuth, type AuthEnv, type Member } from './auth.ts'
 import { addDaysISO, formatDay, isISODate, isoWeekday, todayBerlin } from './dates.ts'
 import { sql } from './db.ts'
+import { publish } from './events.ts'
 import { readJson } from './http.ts'
 import { buildIcs, deskEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
@@ -102,6 +103,7 @@ series.post('/desk-series', requireAuth, async (c) => {
     return { id: row.id as number, ...(await bookDays(tx, row.id, input, member.email)) }
   })
   await confirm(member, `Gebucht: ${name} an ${result.booked.length} Tagen`, name, result.inserted as never)
+  publish({ kind: 'desks', days: result.booked })
   return c.json({ id: result.id, booked: result.booked, skipped: result.skipped }, 201)
 })
 
@@ -120,11 +122,14 @@ series.put('/desk-series/:id', requireAuth, async (c) => {
       where id = ${id} and member_email = ${member.email}
       returning id`
     if (!updated.length) return null
-    await tx`delete from desk_bookings where series_id = ${id} and day >= ${todayBerlin()}`
-    return bookDays(tx, id, input, member.email)
+    const removed = await tx`
+      delete from desk_bookings where series_id = ${id} and day >= ${todayBerlin()}
+      returning desk_id, to_char(day, 'YYYY-MM-DD') as day`
+    return { removed, ...(await bookDays(tx, id, input, member.email)) }
   })
   if (!result) return c.json({ error: 'Serie nicht gefunden.' }, 404)
   await confirm(member, `Serie geändert: ${name} an ${result.booked.length} Tagen`, name, result.inserted as never)
+  publish({ kind: 'desks', days: [...new Set([...result.removed.map((r) => r.day as string), ...result.booked])] })
   return c.json({ id, booked: result.booked, skipped: result.skipped })
 })
 
@@ -158,5 +163,6 @@ series.delete('/desk-series/:id', requireAuth, async (c) => {
       ),
     )
   }
+  publish({ kind: 'desks', days: result.cancelled.map((r) => r.day as string) })
   return c.json({ cancelled: result.cancelled.length })
 })

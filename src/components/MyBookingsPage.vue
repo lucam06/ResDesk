@@ -3,6 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { tryApi } from '../lib/api'
 import { formatMedium, relativeDay, timeOf, toISODate } from '../lib/dates'
+import { useLiveChanges } from '../lib/live'
 import { navigate } from '../lib/router'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
@@ -98,6 +99,11 @@ function openDay(day: string) {
   selectedDay.value = day
   navigate('buchen')
 }
+
+// Nur Verwaltungsänderungen (z. B. gelöschter Platz) betreffen die eigenen Buchungen von außen
+useLiveChanges(({ kinds, resync }) => {
+  if (resync || kinds.has('resources')) load()
+})
 
 onMounted(load)
 </script>

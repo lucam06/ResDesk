@@ -13,6 +13,7 @@ import {
   weekdayShort,
   workweek,
 } from '../lib/dates'
+import { useLiveChanges } from '../lib/live'
 import { navigate } from '../lib/router'
 import { selectedDay } from '../lib/state'
 import { firstName, initials } from '../lib/text'
@@ -56,6 +57,10 @@ function openDay(d: string) {
 }
 
 watch(monday, load)
+useLiveChanges(({ kinds, days, resync }) => {
+  const week = workweek(monday.value)
+  if (resync || kinds.has('resources') || [...days].some((d) => week.includes(d))) load()
+})
 onMounted(async () => {
   const res = await tryApi<{ desks: Desk[] }>('GET', '/resources')
   deskCount.value = res?.desks.length ?? 0

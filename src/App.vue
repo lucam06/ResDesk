@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { api, onUnauthorized } from './lib/api'
+import { connectLive, disconnectLive } from './lib/live'
 import { navigate, view } from './lib/router'
 import { showToast } from './lib/toast'
 import type { Member } from './types'
@@ -32,6 +33,12 @@ function sessionExpired() {
   member.value = null
   showToast('Deine Sitzung ist abgelaufen. Bitte melde dich neu an.', 'info')
 }
+
+// Live-Aktualisierung nur für Angemeldete (Verbindung pro Sitzung)
+watch(
+  () => member.value?.email,
+  (email) => (email ? connectLive() : disconnectLive()),
+)
 
 onUnauthorized(sessionExpired)
 onMounted(loadMe)

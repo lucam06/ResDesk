@@ -12,6 +12,7 @@ import {
 } from './dates.ts'
 import { sql } from './db.ts'
 import { readJson } from './http.ts'
+import { publish } from './events.ts'
 import { buildIcs, deskEvent, roomEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
 
@@ -135,6 +136,7 @@ bookings.post('/desk-bookings', requireAuth, async (c) => {
       buildIcs([deskEvent(booking)]),
     )
   }
+  publish({ kind: 'desks', days: [booking.day] })
   return c.json({ ok: true, id: booking.id }, 201)
 })
 
@@ -159,6 +161,7 @@ bookings.delete('/desk-bookings/:id', requireAuth, async (c) => {
       buildIcs([{ ...deskEvent(deleted), cancelled: true }], 'CANCEL'),
     )
   }
+  publish({ kind: 'desks', days: [deleted.day] })
   return c.json({ ok: true })
 })
 
@@ -193,6 +196,7 @@ bookings.post('/room-bookings', requireAuth, async (c) => {
       buildIcs([roomEvent(booking)]),
     )
   }
+  publish({ kind: 'rooms', days: [berlinDate(start)] })
   return c.json({ ok: true, id: booking.id }, 201)
 })
 
@@ -219,5 +223,6 @@ bookings.delete('/room-bookings/:id', requireAuth, async (c) => {
       buildIcs([{ ...roomEvent(deleted), cancelled: true }], 'CANCEL'),
     )
   }
+  publish({ kind: 'rooms', days: [berlinDate(new Date(deleted.starts_at))] })
   return c.json({ ok: true })
 })

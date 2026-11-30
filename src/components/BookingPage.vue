@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, handleApiError } from '../lib/api'
 import { firstWorkday, hhmm, isWeekend, shiftWorkday, timeOf, today, workweek } from '../lib/dates'
+import { useLiveChanges } from '../lib/live'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
 import type {
@@ -66,10 +67,11 @@ async function loadResources() {
 
 // Laufende Nummer: Antworten für einen inzwischen verlassenen Tag werden verworfen.
 let bookingsRequest = 0
-async function loadBookings() {
+/** @param quiet ohne Ladeanzeige (Hintergrund-Aktualisierung durch Live-Änderungen) */
+async function loadBookings(quiet = false) {
   const no = ++bookingsRequest
   const d = day.value
-  loading.value = true
+  if (!quiet) loading.value = true
   const res = await run(() =>
     api<{ desks: DeskBooking[]; rooms: RoomBooking[] }>('GET', `/bookings?day=${d}`),
   )
@@ -173,6 +175,18 @@ async function openRoom(roomId: string) {
   panel?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   panel?.focus({ preventScroll: true })
 }
+
+// Änderungen anderer sofort übernehmen – nur nachladen, was den angezeigten Tag/die Woche betrifft.
+useLiveChanges(async ({ kinds, days, resync }) => {
+  if (resync || kinds.has('resources')) {
+    await loadResources()
+    await Promise.all([loadBookings(true), loadOverview()])
+    return
+  }
+  const week = workweek(day.value)
+  if (days.has(day.value)) loadBookings(true)
+  if ([...days].some((d) => week.includes(d))) loadOverview()
+})
 
 // Beim Zurückkehren in den Tab neu laden, damit die Ansicht aktuell bleibt.
 function onVisible() {

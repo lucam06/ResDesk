@@ -2,9 +2,16 @@
 import { Hono } from 'hono'
 import { normalizeEmail, requireAdmin, requireAuth, type AuthEnv } from './auth.ts'
 import { sql } from './db.ts'
+import { publish } from './events.ts'
 import { readJson } from './http.ts'
 
 export const admin = new Hono<AuthEnv>()
+
+// Jede erfolgreiche Änderung (Plätze, Räume, Grundriss, Namen …) an offene Seiten melden
+admin.use('*', async (c, next) => {
+  await next()
+  if (c.req.method !== 'GET' && c.res.status < 400) publish({ kind: 'resources' })
+})
 
 const guard = [requireAuth, requireAdmin] as const
 const validId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(v)

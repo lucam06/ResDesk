@@ -7,6 +7,7 @@ import { auth } from './auth.ts'
 import { bookings } from './bookings.ts'
 import { config } from './config.ts'
 import { describeDbError } from './db.ts'
+import { events } from './events.ts'
 import { me } from './me.ts'
 import { CONTENT_SECURITY_POLICY, sameOrigin } from './security.ts'
 import { series } from './series.ts'
@@ -24,6 +25,7 @@ app.use('/api/*', sameOrigin)
 
 app.route('/api/auth', auth)
 app.route('/api/admin', admin)
+app.route('/api', events)
 app.route('/api', me)
 app.route('/api', series)
 app.route('/api', bookings)
