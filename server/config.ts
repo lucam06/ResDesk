@@ -25,4 +25,11 @@ export const config = {
 
   /** Cookie nur über HTTPS senden. In Produktion Standard, abschaltbar mit COOKIE_SECURE=false. */
   cookieSecure: isProduction && process.env.COOKIE_SECURE !== 'false',
+
+  /**
+   * Läuft ResDesk hinter einem Reverse Proxy, liefert dieser die echte Client-Adresse in
+   * X-Forwarded-For (bzw. den Hostnamen in X-Forwarded-Host). Nur dann auf true setzen –
+   * sonst könnten Clients ihre Adresse selbst vorgeben.
+   */
+  trustProxy: process.env.TRUST_PROXY === 'true',
 }

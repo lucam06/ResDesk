@@ -1,15 +1,26 @@
 // Die HTTP-App (ohne Serverstart) – so lässt sie sich auch in Tests direkt aufrufen.
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
+import { secureHeaders } from 'hono/secure-headers'
 import { admin } from './admin.ts'
 import { auth } from './auth.ts'
 import { bookings } from './bookings.ts'
 import { config } from './config.ts'
 import { describeDbError } from './db.ts'
 import { me } from './me.ts'
+import { CONTENT_SECURITY_POLICY, sameOrigin } from './security.ts'
 import { series } from './series.ts'
 
 export const app = new Hono()
+
+// Sicherheits-Header für alle Antworten; die CSP nur, wo der Server die App selbst ausliefert
+app.use(
+  '*',
+  secureHeaders({
+    contentSecurityPolicy: config.isProduction ? CONTENT_SECURITY_POLICY : undefined,
+  }),
+)
+app.use('/api/*', sameOrigin)
 
 app.route('/api/auth', auth)
 app.route('/api/admin', admin)

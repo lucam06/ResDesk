@@ -10,6 +10,7 @@ import { sql } from './db.ts'
 import { readJson } from './http.ts'
 import { sendLoginCode } from './mail.ts'
 import { DUMMY_HASH, hashPassword, passwordProblem, verifyPassword } from './password.ts'
+import { rateLimit } from './security.ts'
 
 const SESSION_COOKIE = 'resdesk_session'
 const SESSION_DAYS = 30
@@ -94,7 +95,9 @@ async function endOtherSessions(c: Context, email: string) {
 
 export const auth = new Hono<AuthEnv>()
 
-auth.post('/request-code', async (c) => {
+// Begrenzung pro Absender (zusätzlich zu den Grenzen pro Konto): gegen Mail-Fluten an Mitglieder
+// und gegen Durchprobieren über viele Konten hinweg.
+auth.post('/request-code', rateLimit('Code anfordern', 10, 15), async (c) => {
   const email = normalizeEmail((await readJson(c.req)).email)
   if (!email) return c.json({ error: 'Bitte eine gültige E-Mail-Adresse angeben.' }, 400)
 
@@ -123,7 +126,7 @@ auth.post('/request-code', async (c) => {
   return c.json({ ok: true })
 })
 
-auth.post('/verify', async (c) => {
+auth.post('/verify', rateLimit('Code prüfen', 30, 15), async (c) => {
   const body = await readJson(c.req)
   const email = normalizeEmail(body.email)
   const code = typeof body.code === 'string' ? body.code.trim() : ''
@@ -143,7 +146,7 @@ auth.post('/verify', async (c) => {
 })
 
 /** Anmeldung per Passwort (nur wer eins festgelegt hat) */
-auth.post('/login', async (c) => {
+auth.post('/login', rateLimit('Passwort-Anmeldung', 30, 15), async (c) => {
   const body = await readJson(c.req)
   const email = normalizeEmail(body.email)
   const password = typeof body.password === 'string' ? body.password : ''

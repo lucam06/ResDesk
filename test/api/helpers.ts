@@ -12,6 +12,8 @@ testUrl.pathname = '/resdesk_test'
 process.env.DATABASE_URL = testUrl.toString()
 delete process.env.SMTP_HOST
 process.env.NODE_ENV = 'test'
+// Absender-IP kommt in Tests aus X-Forwarded-For (siehe call), damit die Begrenzung pro IP greift
+process.env.TRUST_PROXY = 'true'
 
 async function resetDatabase() {
   const server = postgres(base.toString(), { onnotice: () => {} })
@@ -64,14 +66,20 @@ export interface Response<T = any> {
   text: string
 }
 
-/** API aufrufen: call(cookie, 'POST', '/desk-bookings', {...}) */
+const randomIp = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join('.')}`
+
+/**
+ * API aufrufen: call(cookie, 'POST', '/desk-bookings', {...}).
+ * Jeder Aufruf kommt von einer zufälligen IP, außer `extra.ip` ist gesetzt.
+ */
 export async function call<T = any>(
   cookie: string | null,
   method: string,
   path: string,
   body?: unknown,
+  extra: { ip?: string; headers?: Record<string, string> } = {},
 ): Promise<Response<T>> {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { 'X-Forwarded-For': extra.ip ?? randomIp(), ...extra.headers }
   if (cookie) headers.Cookie = cookie
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const res = await app.request(`/api${path}`, {

@@ -118,6 +118,21 @@ Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über 
 - **Datensicherung:** läuft automatisch, siehe unten.
 - **Update:** `git pull && docker compose up -d --build`
 
+### Sicherheit
+
+- **Anmeldung:** Codes gelten 10 Minuten und einmalig, höchstens 5 Versuche pro Code. Passwörter
+  werden nur als scrypt-Hash gespeichert; nach 5 Fehlversuchen ist die Passwort-Anmeldung eines
+  Kontos 15 Minuten gesperrt (die Anmeldung per Code bleibt möglich). Antworten verraten nicht, ob
+  eine E-Mail-Adresse freigeschaltet ist.
+- **Begrenzung pro Absender:** Code anfordern (10), Code prüfen und Passwort-Anmeldung (je 30) pro
+  IP-Adresse und 15 Minuten. Hinter einem Reverse Proxy `TRUST_PROXY=true` setzen, sonst teilen
+  sich alle den Zähler des Proxys.
+- **Herkunft:** Schreibende Anfragen von fremden Websites werden abgelehnt (`Origin`/`Sec-Fetch-Site`),
+  zusätzlich zu `SameSite`-Cookies.
+- **Header:** Sicherheits-Header für alle Antworten, in Produktion mit Content-Security-Policy.
+- **Bekannte Grenze:** Wer eine E-Mail-Adresse kennt, kann durch Fehlversuche deren
+  Passwort-Anmeldung für 15 Minuten sperren. Die Anmeldung per Code ist davon nicht betroffen.
+
 ### Datensicherung
 
 Der Dienst `backup` sichert die Datenbank beim Start und danach täglich um 2 Uhr nach `./backups`
