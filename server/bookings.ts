@@ -6,6 +6,7 @@ import { publish } from './events.ts'
 import { holidayOn, holidaysBetween } from './holidays.ts'
 import { readJson } from './http.ts'
 import { dayProblem, getRules, lastBookableDay } from './rules.ts'
+import { notifyFreed } from './watches.ts'
 import { buildIcs, deskEvent, roomEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
 
@@ -52,8 +53,11 @@ bookings.get('/bookings', requireAuth, async (c) => {
         and b.ends_at   > (${day}::date::timestamp       at time zone ${TIME_ZONE})
       order by b.starts_at`,
   ])
-  const rules = await getRules()
-  return c.json({ desks, rooms, holiday: holidayOn(day, rules.holidayState) })
+  const [rules, watches] = await Promise.all([
+    getRules(),
+    sql`select id, desk_id from desk_watches where member_email = ${me} and day = ${day}`,
+  ])
+  return c.json({ desks, rooms, holiday: holidayOn(day, rules.holidayState), watches })
 })
 
 /** Kurzübersicht für einen Zeitraum (z. B. eine Woche): Belegung und eigene Buchungen je Tag. */
@@ -149,9 +153,10 @@ bookings.delete('/desk-bookings/:id', requireAuth, async (c) => {
       where id = ${id} and member_email = ${member.email} and day >= ${todayBerlin()}
       returning id, desk_id, day
     )
-    select b.id, d.name as desk_name, to_char(b.day, 'YYYY-MM-DD') as day
+    select b.id, b.desk_id, d.name as desk_name, to_char(b.day, 'YYYY-MM-DD') as day
     from b join desks d on d.id = b.desk_id`
   if (!deleted) return c.json({ error: 'Buchung nicht gefunden.' }, 404)
+  void notifyFreed([{ desk_id: deleted.desk_id, day: deleted.day }], member.email)
   if (member.email_confirmations) {
     void sendBookingMail(
       member.email,

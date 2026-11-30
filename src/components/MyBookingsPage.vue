@@ -7,7 +7,7 @@ import { useLiveChanges } from '../lib/live'
 import { navigate } from '../lib/router'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
-import type { Desk, Member, MyBookings, Resources } from '../types'
+import type { Desk, DeskWatch, Member, MyBookings, Resources } from '../types'
 import AppIcon from './AppIcon.vue'
 import SeriesPanel from './SeriesPanel.vue'
 
@@ -17,6 +17,12 @@ const data = ref<MyBookings | null>(null)
 const desks = ref<Desk[]>([])
 const busy = ref(false)
 const lastBookableDay = ref<string | null>(null)
+const watches = ref<DeskWatch[]>([])
+
+async function unwatch(w: DeskWatch) {
+  if (await tryApi('DELETE', `/desk-watches/${w.id}`)) showToast('Benachrichtigung abbestellt')
+  load()
+}
 const seriesPanel = ref<InstanceType<typeof SeriesPanel>>()
 
 interface Item {
@@ -69,11 +75,13 @@ const groups = computed(() => {
 const count = computed(() => (data.value ? data.value.desks.length + data.value.rooms.length : 0))
 
 async function load() {
-  const [mine, res] = await Promise.all([
+  const [mine, res, watchList] = await Promise.all([
     tryApi<MyBookings>('GET', '/my-bookings'),
     tryApi<Resources>('GET', '/resources'),
+    tryApi<DeskWatch[]>('GET', '/desk-watches'),
   ])
   if (mine) data.value = mine
+  if (watchList) watches.value = watchList
   if (res) {
     desks.value = res.desks
     lastBookableDay.value = res.rules.lastBookableDay
@@ -174,12 +182,28 @@ onMounted(load)
       </article>
     </section>
 
-    <SeriesPanel
-      ref="seriesPanel"
-      :member="member"
-      :desks="desks"
-      :last-bookable-day="lastBookableDay"
-      @changed="load"
-    />
+    <div class="stack">
+      <section v-if="watches.length" class="card stack" aria-labelledby="watch-title">
+        <h2 id="watch-title" class="section-title"><AppIcon name="bell" />Benachrichtigungen</h2>
+        <p class="hint">Du bekommst eine Mail, sobald einer dieser Plätze frei wird.</p>
+        <ul class="watch-list">
+          <li v-for="w in watches" :key="w.id">
+            <span>
+              <strong>{{ w.desk_name ?? 'Irgendein Platz' }}</strong>
+              <span class="muted"> · {{ formatMedium(w.day!) }}</span>
+            </span>
+            <button class="btn btn--ghost btn--sm" @click="unwatch(w)">Abbestellen</button>
+          </li>
+        </ul>
+      </section>
+
+      <SeriesPanel
+        ref="seriesPanel"
+        :member="member"
+        :desks="desks"
+        :last-bookable-day="lastBookableDay"
+        @changed="load"
+      />
+    </div>
   </div>
 </template>

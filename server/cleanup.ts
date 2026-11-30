@@ -8,6 +8,7 @@ async function cleanup(): Promise<void> {
     await sql`delete from desk_bookings where day < current_date - 30`
     await sql`delete from room_bookings where ends_at < now() - interval '30 days'`
     await sql`delete from desk_series   where until < current_date - 30`
+    await sql`delete from desk_watches  where day < current_date`
   } catch (err) {
     console.error('Aufräumen fehlgeschlagen:', err)
   }

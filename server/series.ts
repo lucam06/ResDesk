@@ -8,6 +8,7 @@ import { publish } from './events.ts'
 import { holidayOn } from './holidays.ts'
 import { readJson } from './http.ts'
 import { getRules, lastBookableDay, type Rules } from './rules.ts'
+import { notifyFreed } from './watches.ts'
 import { buildIcs, deskEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
 
@@ -150,6 +151,13 @@ series.put('/desk-series/:id', requireAuth, async (c) => {
   if (!result) return c.json({ error: 'Serie nicht gefunden.' }, 404)
   await confirm(member, `Serie geändert: ${name} an ${result.booked.length} Tagen`, name, result.inserted as never)
   publish({ kind: 'desks', days: [...new Set([...result.removed.map((r) => r.day as string), ...result.booked])] })
+  // Freigewordene Plätze: alles Entfernte, das nicht gleich wieder (gleicher Platz, gleicher Tag) gebucht wurde
+  void notifyFreed(
+    result.removed
+      .map((r) => ({ desk_id: r.desk_id as string, day: r.day as string }))
+      .filter((r) => !(r.desk_id === input.deskId && result.booked.includes(r.day))),
+    member.email,
+  )
   return c.json({ id, booked: result.booked, skipped: result.skipped })
 })
 
@@ -164,7 +172,7 @@ series.delete('/desk-series/:id', requireAuth, async (c) => {
     if (!s) return null
     const cancelled = await tx`
       delete from desk_bookings where series_id = ${id} and day >= ${todayBerlin()}
-      returning id, to_char(day, 'YYYY-MM-DD') as day`
+      returning id, desk_id, to_char(day, 'YYYY-MM-DD') as day`
     await tx`delete from desk_series where id = ${id}`
     return { deskName: s.desk_name as string, cancelled }
   })
@@ -184,5 +192,9 @@ series.delete('/desk-series/:id', requireAuth, async (c) => {
     )
   }
   publish({ kind: 'desks', days: result.cancelled.map((r) => r.day as string) })
+  void notifyFreed(
+    result.cancelled.map((r) => ({ desk_id: r.desk_id as string, day: r.day as string })),
+    member.email,
+  )
   return c.json({ cancelled: result.cancelled.length })
 })

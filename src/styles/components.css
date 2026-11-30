@@ -495,3 +495,17 @@ input:focus {
 .skeleton--timeline {
   height: 420px;
 }
+
+/* Hinweis mit Aktion rechts daneben */
+.notice--action {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.notice--action > span {
+  flex: 1 1 200px;
+}
+
+.notice--action > .icon {
+  margin-top: 0;
+}

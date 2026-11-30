@@ -100,3 +100,11 @@ export interface DeskSeries {
   until: string // YYYY-MM-DD, letzter Tag
   upcoming: number // kommende Termine
 }
+
+/** „Benachrichtigen, wenn frei“ (desk_id null = irgendein Platz) */
+export interface DeskWatch {
+  id: number
+  desk_id: string | null
+  day?: string
+  desk_name?: string | null
+}

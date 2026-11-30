@@ -33,6 +33,26 @@ test('Buchungen anderer erscheinen ohne Neuladen', async ({ browser }) => {
   await expect(anna.locator('.panel__head .badge').first()).toContainText('7 von 8 frei')
 })
 
+test('Benachrichtigen, wenn ein belegter Platz frei wird', async ({ browser }) => {
+  const day = workday(2)
+  const anna = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+  const ben = await pageAs(browser, 'ben@example.com', 'Ben Muster')
+  await openDay(anna, day)
+  await anna.getByRole('button', { name: 'Platz 2 buchen' }).click()
+  await expect(anna.locator('.fp-desk--mine')).toContainText('Platz 2')
+
+  await openDay(ben, day)
+  const bell = ben.getByRole('button', { name: 'Platz 2: benachrichtigen, wenn frei' })
+  await bell.click()
+  await expect(bell).toHaveAttribute('aria-pressed', 'true')
+  await expect(ben.locator('.myday__watches')).toContainText('sobald Platz 2 frei wird')
+
+  // Anna storniert → Ben wird benachrichtigt, die (einmalige) Benachrichtigung ist verbraucht
+  await anna.locator('.fp-desk--mine').getByRole('button', { name: 'Stornieren' }).click()
+  await expect(ben.locator('.myday__watches')).toHaveCount(0, { timeout: 5000 })
+  await expect(ben.getByRole('button', { name: 'Platz 2 buchen' })).toBeVisible()
+})
+
 test('Raum per Ziehen buchen', async ({ browser }) => {
   const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
   await openDay(page, workday(1))

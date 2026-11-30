@@ -23,6 +23,9 @@ export const config = {
     : null,
   mailFrom: process.env.MAIL_FROM ?? 'ResDesk <resdesk@localhost>',
 
+  /** Öffentliche Adresse von ResDesk (z. B. https://resdesk.firma.de) – für Links in Mails */
+  appUrl: process.env.APP_URL?.replace(/\/+$/, '') || null,
+
   /** Cookie nur über HTTPS senden. In Produktion Standard, abschaltbar mit COOKIE_SECURE=false. */
   cookieSecure: isProduction && process.env.COOKIE_SECURE !== 'false',
 

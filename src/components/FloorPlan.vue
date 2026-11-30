@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { timeOf, today } from '../lib/dates'
 import { floorBox, rowTemplate, usedRows } from '../lib/floorplan'
 import { firstName, initials } from '../lib/text'
-import type { Desk, DeskBooking, FloorLayout, Room, RoomBooking } from '../types'
+import type { Desk, DeskBooking, DeskWatch, FloorLayout, Room, RoomBooking } from '../types'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
@@ -19,18 +19,25 @@ const props = defineProps<{
   closed: boolean
   busy: boolean
   favoriteDesk: string | null
+  /** Eigene „Benachrichtigen, wenn frei“ für diesen Tag */
+  watches: DeskWatch[]
 }>()
 
 const emit = defineEmits<{
   book: [deskId: string]
   cancel: [bookingId: number]
   'open-room': [roomId: string]
+  /** Benachrichtigung ein-/ausschalten (null = irgendein Platz) */
+  'toggle-watch': [deskId: string | null]
 }>()
 
 const bookingByDesk = computed(() => new Map(props.bookings.map((b) => [b.desk_id, b])))
 const myBooking = computed(() => props.bookings.find((b) => b.mine))
 const freeCount = computed(() => props.desks.filter((d) => !bookingByDesk.value.has(d.id)).length)
 const canBook = computed(() => !props.closed && !myBooking.value)
+/** Benachrichtigungen sind möglich, solange man an dem Tag buchen dürfte */
+const canWatch = canBook
+const isWatched = (deskId: string | null) => props.watches.some((w) => w.desk_id === deskId)
 
 /** Plätze mit Position; nicht platzierte kommen in Zeilen unter den Grundriss. */
 const seats = computed(() => {
@@ -107,10 +114,19 @@ function seatLabel(name: string, b?: DeskBooking) {
     <li><span class="legend__swatch legend__swatch--mine" />Dein Platz</li>
   </ul>
 
-  <p v-if="!freeCount && !myBooking" class="notice notice--warning">
+  <div v-if="!freeCount && !myBooking" class="notice notice--warning notice--action">
     <AppIcon name="info" />
-    An diesem Tag sind alle Plätze belegt.
-  </p>
+    <span>An diesem Tag sind alle Plätze belegt.</span>
+    <button
+      v-if="canWatch"
+      class="btn btn--secondary btn--sm"
+      :aria-pressed="isWatched(null)"
+      @click="emit('toggle-watch', null)"
+    >
+      <AppIcon :name="isWatched(null) ? 'bell-on' : 'bell'" :size="16" />
+      {{ isWatched(null) ? 'Du wirst benachrichtigt' : 'Benachrichtigen, wenn einer frei wird' }}
+    </button>
+  </div>
   <p v-else-if="myBooking && !closed && freeCount" class="hint">
     Pro Tag ist ein Platz möglich. Zum Wechseln erst deinen Platz stornieren.
   </p>
@@ -158,6 +174,19 @@ function seatLabel(name: string, b?: DeskBooking) {
         :class="{ 'fp-chair--free': !booking, 'fp-chair--mine': booking?.mine }"
         aria-hidden="true"
       />
+
+      <!-- Belegter Platz: Glocke für „Benachrichtigen, wenn frei“ -->
+      <button
+        v-if="booking && !booking.mine && canWatch"
+        class="fp-watch"
+        :class="{ 'fp-watch--on': isWatched(desk.id) }"
+        :aria-pressed="isWatched(desk.id)"
+        :aria-label="`${desk.name}: benachrichtigen, wenn frei`"
+        :title="isWatched(desk.id) ? 'Du wirst benachrichtigt, wenn der Platz frei wird' : 'Benachrichtigen, wenn frei'"
+        @click="emit('toggle-watch', desk.id)"
+      >
+        <AppIcon :name="isWatched(desk.id) ? 'bell-on' : 'bell'" :size="14" />
+      </button>
 
       <button
         v-if="!booking && canBook"

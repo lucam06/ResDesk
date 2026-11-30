@@ -11,6 +11,7 @@ import { events } from './events.ts'
 import { me } from './me.ts'
 import { CONTENT_SECURITY_POLICY, sameOrigin } from './security.ts'
 import { series } from './series.ts'
+import { watches } from './watches.ts'
 
 export const app = new Hono()
 
@@ -28,6 +29,7 @@ app.route('/api/admin', admin)
 app.route('/api', events)
 app.route('/api', me)
 app.route('/api', series)
+app.route('/api', watches)
 app.route('/api', bookings)
 app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden.' }, 404))
 

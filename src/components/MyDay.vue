@@ -2,7 +2,7 @@
 // „Dein Tag“: die eigenen Buchungen des gewählten Tages auf einen Blick.
 import { computed } from 'vue'
 import { timeOf } from '../lib/dates'
-import type { Desk, DeskBooking, Room, RoomBooking } from '../types'
+import type { Desk, DeskBooking, DeskWatch, Room, RoomBooking } from '../types'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
@@ -15,10 +15,13 @@ const props = defineProps<{
   closed: boolean
   busy: boolean
   favoriteDesk: string | null
+  /** Eigene „Benachrichtigen, wenn frei“ für diesen Tag */
+  watches: DeskWatch[]
 }>()
 
 const emit = defineEmits<{
   'book-desk': [deskId: string]
+  unwatch: [deskId: string | null]
   'cancel-desk': [bookingId: number]
   'cancel-room': [bookingId: number]
 }>()
@@ -85,6 +88,17 @@ const isOver = (b: RoomBooking) => new Date(b.ends_at).getTime() <= Date.now()
             : 'Noch nichts gebucht. Wähle einen freien Platz oder eine Zeit im Raum.'
       }}
     </p>
+
+    <ul v-if="watches.length && !myDesk" class="myday__watches">
+      <li v-for="w in watches" :key="w.id">
+        <AppIcon name="bell-on" :size="16" />
+        <span>
+          Du bekommst eine Mail, sobald
+          <strong>{{ w.desk_id ? deskName(w.desk_id) : 'ein Platz' }}</strong> frei wird.
+        </span>
+        <button class="btn btn--ghost btn--sm" @click="emit('unwatch', w.desk_id)">Abbestellen</button>
+      </li>
+    </ul>
 
     <div v-if="favorite" class="myday__favorite">
       <AppIcon name="star" />

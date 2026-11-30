@@ -20,6 +20,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - **Platz regelmäßig buchen**, z. B. jeden Dienstag für 8 Wochen (belegte Tage werden übersprungen).
   Serien lassen sich später bearbeiten oder mit einem Klick komplett beenden
 - **Wochenübersicht**: wer ist wann im Büro
+- **Benachrichtigen, wenn frei**: Glocke an belegten Plätzen (oder „irgendein Platz“, wenn alles
+  belegt ist) – eine Mail, sobald der Platz frei wird
 - **Lieblingsplatz** mit Ein-Klick-Buchung, optional **Bestätigung per E-Mail** mit Kalenderdatei
 - **Verwaltung im Browser** für Admins: Mitglieder, Plätze & Räume und ein **Grundriss-Editor**
   (Plätze/Räume per Klick oder Ziehen anordnen, Stuhlseite, Rastergröße)

@@ -19,6 +19,7 @@ import type {
   DayOverview,
   Desk,
   DeskBooking,
+  DeskWatch,
   FloorLayout,
   Member,
   Resources,
@@ -42,6 +43,7 @@ const roomBookings = ref<RoomBooking[]>([])
 const overview = ref<DayOverview[]>([])
 const rules = ref<BookingRules>({ maxDaysAhead: null, maxRoomMinutes: null, holidayState: null, lastBookableDay: null })
 const holiday = ref<string | null>(null) // Feiertag am gewählten Tag
+const watches = ref<DeskWatch[]>([]) // eigene „Benachrichtigen, wenn frei“ für den Tag
 const loaded = ref(false) // erste Daten sind da
 const loading = ref(false) // Tageswechsel läuft
 const busy = ref(false) // Buchen/Stornieren läuft
@@ -90,7 +92,10 @@ async function loadBookings(quiet = false) {
   const d = day.value
   if (!quiet) loading.value = true
   const res = await run(() =>
-    api<{ desks: DeskBooking[]; rooms: RoomBooking[]; holiday: string | null }>('GET', `/bookings?day=${d}`),
+    api<{ desks: DeskBooking[]; rooms: RoomBooking[]; holiday: string | null; watches: DeskWatch[] }>(
+      'GET',
+      `/bookings?day=${d}`,
+    ),
   )
   if (no !== bookingsRequest) return
   loading.value = false
@@ -99,6 +104,7 @@ async function loadBookings(quiet = false) {
   deskBookings.value = res.desks
   roomBookings.value = res.rooms
   holiday.value = res.holiday
+  watches.value = res.watches
 }
 
 interface OverviewResponse {
@@ -146,6 +152,18 @@ async function change(action: () => Promise<unknown>, success: string, undo?: ()
     )
   }
   await reload()
+}
+
+/** „Benachrichtigen, wenn frei“ ein-/ausschalten (deskId null = irgendein Platz) */
+async function toggleWatch(deskId: string | null) {
+  const existing = watches.value.find((w) => w.desk_id === deskId)
+  const what = deskId ? deskName(deskId) : 'ein Platz'
+  const ok = existing
+    ? await run(() => api('DELETE', `/desk-watches/${existing.id}`))
+    : await run(() => api('POST', '/desk-watches', { day: day.value, deskId }))
+  if (!ok) return
+  showToast(existing ? 'Benachrichtigung abbestellt' : `Du bekommst eine Mail, sobald ${what} frei wird`)
+  await loadBookings(true)
 }
 
 const deskName = (id: string) => desks.value.find((d) => d.id === id)?.name ?? id
@@ -285,6 +303,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           :closed="closed"
           :busy="busy"
           :favorite-desk="props.member.favorite_desk"
+          :watches="watches"
+          @unwatch="toggleWatch"
           @book-desk="bookDesk"
           @cancel-desk="cancelDesk"
           @cancel-room="cancelRoom"
@@ -324,6 +344,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             :closed="closed"
             :busy="busy"
             :favorite-desk="props.member.favorite_desk"
+            :watches="watches"
+            @toggle-watch="toggleWatch"
             @book="bookDesk"
             @cancel="cancelDesk"
             @open-room="openRoom"
