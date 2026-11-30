@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Arbeitsplätze als Grundriss. Positionen kommen aus der Datenbank (Admin → Grundriss).
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { timeOf, today } from '../lib/dates'
 import { floorBox, rowTemplate, usedRows } from '../lib/floorplan'
 import { firstName, initials } from '../lib/text'
@@ -38,6 +38,30 @@ const canBook = computed(() => !props.closed && !myBooking.value)
 /** Benachrichtigungen sind möglich, solange man an dem Tag buchen dürfte */
 const canWatch = canBook
 const isWatched = (deskId: string | null) => props.watches.some((w) => w.desk_id === deskId)
+
+// ---- Ausstattung: Anzeige und Filter (Auswahl wird im Browser gemerkt) ----
+const FILTER_KEY = 'resdesk_equipment_filter'
+const allEquipment = computed(() => [...new Set(props.desks.flatMap((d) => d.equipment))].sort())
+const filter = ref<string[]>(JSON.parse(localStorage.getItem(FILTER_KEY) ?? '[]'))
+// Filter auf vorhandene Begriffe beschränken (z. B. nach Umbenennen in der Verwaltung)
+const activeFilter = computed(() => filter.value.filter((f) => allEquipment.value.includes(f)))
+watch(filter, (f) => localStorage.setItem(FILTER_KEY, JSON.stringify(f)), { deep: true })
+
+function toggleFilter(tag: string) {
+  filter.value = activeFilter.value.includes(tag)
+    ? activeFilter.value.filter((t) => t !== tag)
+    : [...activeFilter.value, tag]
+}
+
+const matches = (desk: Desk) => activeFilter.value.every((f) => desk.equipment.includes(f))
+const matchCount = computed(() => props.desks.filter(matches).length)
+
+/** Kurzform für die Kachel: zwei Begriffe, Rest als „+n“ */
+function equipmentShort(desk: Desk) {
+  const [a, b, ...rest] = desk.equipment
+  return [a, b].filter(Boolean).join(' · ') + (rest.length ? ` +${rest.length}` : '')
+}
+const equipmentText = (desk: Desk) => (desk.equipment.length ? `, ${desk.equipment.join(', ')}` : '')
 
 /** Plätze mit Position; nicht platzierte kommen in Zeilen unter den Grundriss. */
 const seats = computed(() => {
@@ -91,9 +115,9 @@ function roomStatus(room: Room) {
   return `${list.length} Buchung${list.length > 1 ? 'en' : ''}`
 }
 
-function seatLabel(name: string, b?: DeskBooking) {
-  if (!b) return `${name}, frei`
-  return b.mine ? `${name}, dein Platz` : `${name}, belegt von ${b.user_name}`
+function seatLabel(desk: Desk, b?: DeskBooking) {
+  const state = !b ? 'frei' : b.mine ? 'dein Platz' : `belegt von ${b.user_name}`
+  return `${desk.name}, ${state}${equipmentText(desk)}`
 }
 </script>
 
@@ -132,6 +156,24 @@ function seatLabel(name: string, b?: DeskBooking) {
   </p>
   <p v-else-if="canBook" class="hint">Freien Tisch anklicken, um ihn zu buchen.</p>
 
+  <div v-if="allEquipment.length" class="equip-filter" role="group" aria-label="Nach Ausstattung filtern">
+    <span class="equip-filter__label">Ausstattung:</span>
+    <button
+      v-for="tag in allEquipment"
+      :key="tag"
+      type="button"
+      class="chip-btn"
+      :aria-pressed="activeFilter.includes(tag)"
+      @click="toggleFilter(tag)"
+    >
+      {{ tag }}
+    </button>
+    <span v-if="activeFilter.length" class="equip-filter__result" aria-live="polite">
+      {{ matchCount }} {{ matchCount === 1 ? 'passender Platz' : 'passende Plätze' }}
+      <button type="button" class="btn btn--ghost btn--sm" @click="filter = []">Zurücksetzen</button>
+    </span>
+  </div>
+
   <div class="floorplan-scroll">
   <div class="floorplan" role="list" aria-label="Grundriss" :style="gridStyle">
     <span v-if="floorStyle" class="floorplan__floor" :style="floorStyle" aria-hidden="true" />
@@ -165,7 +207,7 @@ function seatLabel(name: string, b?: DeskBooking) {
       v-for="{ desk, col, row, chair, booking } in seats"
       :key="desk.id"
       class="fp-seat"
-      :class="`fp-seat--chair-${chair}`"
+      :class="[`fp-seat--chair-${chair}`, { 'fp-seat--dim': !matches(desk) }]"
       :style="{ gridRow: row, gridColumn: col }"
       role="listitem"
     >
@@ -192,7 +234,7 @@ function seatLabel(name: string, b?: DeskBooking) {
         v-if="!booking && canBook"
         class="fp-desk fp-desk--free fp-desk--action"
         :disabled="busy"
-        :aria-label="`${desk.name} buchen`"
+        :aria-label="`${desk.name} buchen${equipmentText(desk)}`"
         @click="emit('book', desk.id)"
       >
         <span class="fp-desk__name">
@@ -202,6 +244,9 @@ function seatLabel(name: string, b?: DeskBooking) {
         <span class="fp-desk__state fp-desk__state--free">
           <AppIcon name="check" :size="14" />Frei
         </span>
+        <span v-if="desk.equipment.length" class="fp-desk__equip" :title="desk.equipment.join(', ')">
+          {{ equipmentShort(desk) }}
+        </span>
         <span class="fp-desk__cta">Buchen</span>
       </button>
 
@@ -209,7 +254,7 @@ function seatLabel(name: string, b?: DeskBooking) {
         v-else
         class="fp-desk"
         :class="booking ? (booking.mine ? 'fp-desk--mine' : 'fp-desk--booked') : 'fp-desk--free fp-desk--idle'"
-        :aria-label="seatLabel(desk.name, booking)"
+        :aria-label="seatLabel(desk, booking)"
         :title="booking && !booking.mine ? booking.user_name : undefined"
       >
         <span class="fp-desk__name">
@@ -224,6 +269,9 @@ function seatLabel(name: string, b?: DeskBooking) {
         </span>
         <span v-else class="fp-desk__state fp-desk__state--free">
           <AppIcon name="check" :size="14" />Frei
+        </span>
+        <span v-if="desk.equipment.length" class="fp-desk__equip" :title="desk.equipment.join(', ')">
+          {{ equipmentShort(desk) }}
         </span>
         <button
           v-if="booking?.mine && !isPast"

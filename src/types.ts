@@ -17,6 +17,8 @@ export interface Desk {
   plan_col: number | null
   plan_row: number | null
   chair: ChairSide
+  /** Ausstattung, z. B. „2 Monitore“, „Stehtisch“ */
+  equipment: string[]
 }
 
 export interface Room {

@@ -19,7 +19,7 @@ function parseId(value: string): number | null {
 
 bookings.get('/resources', requireAuth, async (c) => {
   const [desks, rooms, [layout], rules] = await Promise.all([
-    sql`select id, name, plan_col, plan_row, chair from desks order by sort_order, id`,
+    sql`select id, name, plan_col, plan_row, chair, equipment from desks order by sort_order, id`,
     sql`select id, name, plan_col, plan_row, plan_span from rooms order by name`,
     sql`select value from settings where key = 'floor_plan'`,
     getRules(),

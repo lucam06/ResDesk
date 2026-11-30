@@ -12,6 +12,7 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 **Funktionen**
 
 - **Grundriss** der Abteilung: freien Tisch anklicken und gebucht
+- **Ausstattung pro Platz** (z. B. „2 Monitore“, „Stehtisch“) mit Filter im Grundriss
 - **Wochenleiste** mit Belegung je Tag, **„Dein Tag“** mit den eigenen Buchungen
 - **Silent Room als Zeitleiste**: Zeitraum ziehen bzw. Start und Ende antippen
 - **Meine Buchungen**: alle kommenden Buchungen, Export in den Kalender (.ics)

@@ -78,6 +78,21 @@ admin.delete('/members/:email', ...guard, async (c) => {
 })
 
 // ---- Plätze und Räume ----
+const MAX_EQUIPMENT = 8
+
+/** Ausstattung prüfen: Liste kurzer Schlagworte, ohne Dubletten (Groß-/Kleinschreibung egal) */
+function parseEquipment(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > MAX_EQUIPMENT) return null
+  const result: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string') return null
+    const tag = item.trim().replace(/\s+/g, ' ')
+    if (!tag || tag.length > 30) return null
+    if (!result.some((t) => t.toLowerCase() === tag.toLowerCase())) result.push(tag)
+  }
+  return result
+}
+
 for (const kind of ['desks', 'rooms'] as const) {
   const table = sql(kind)
 
@@ -96,11 +111,23 @@ for (const kind of ['desks', 'rooms'] as const) {
   })
 
   admin.patch(`/${kind}/:id`, ...guard, async (c) => {
-    const { name } = await readJson(c.req)
-    if (!validName(name)) return c.json({ error: 'Bitte einen Namen angeben.' }, 400)
-    const updated = await sql`
-      update ${table} set name = ${name.trim()} where id = ${c.req.param('id')} returning id`
-    if (!updated.length) return c.json({ error: 'Nicht gefunden.' }, 404)
+    const body = await readJson(c.req)
+    const id = c.req.param('id')
+    const [exists] = await sql`select 1 from ${table} where id = ${id}`
+    if (!exists) return c.json({ error: 'Nicht gefunden.' }, 404)
+
+    if ('name' in body) {
+      if (!validName(body.name)) return c.json({ error: 'Bitte einen Namen angeben.' }, 400)
+      await sql`update ${table} set name = ${body.name.trim()} where id = ${id}`
+    }
+    if ('equipment' in body) {
+      if (kind !== 'desks') return c.json({ error: 'Ausstattung gibt es nur für Plätze.' }, 400)
+      const equipment = parseEquipment(body.equipment)
+      if (!equipment) {
+        return c.json({ error: `Ausstattung: höchstens ${MAX_EQUIPMENT} Einträge mit je 1–30 Zeichen.` }, 400)
+      }
+      await sql`update desks set equipment = ${equipment} where id = ${id}`
+    }
     return c.json({ ok: true })
   })
 

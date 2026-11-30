@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Verwaltung → Plätze & Räume
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { tryApi } from '../lib/api'
 import { href } from '../lib/router'
 import { useAction } from '../lib/useAction'
@@ -24,6 +24,22 @@ async function load() {
 }
 
 const { busy, act } = useAction(load)
+
+/** Vorschläge: übliche Begriffe plus alles, was schon vergeben ist */
+const COMMON = ['2 Monitore', 'Monitor', 'Docking-Station', 'Stehtisch', 'Höhenverstellbar', 'Fenster', 'Ruhige Ecke', 'Headset']
+const suggestions = computed(() => [...new Set([...COMMON, ...desks.value.flatMap((d) => d.equipment)])].sort())
+
+function setEquipment(desk: Desk, equipment: string[]) {
+  act('PATCH', `/admin/desks/${desk.id}`, { equipment }, `Ausstattung von ${desk.name} gespeichert`)
+}
+
+function addEquipment(desk: Desk, e: Event) {
+  const input = (e.target as HTMLFormElement).elements.namedItem('tag') as HTMLInputElement
+  const tag = input.value.trim()
+  if (!tag) return
+  input.value = ''
+  setEquipment(desk, [...desk.equipment, tag])
+}
 
 async function add(kind: Kind) {
   const form = forms[kind]
@@ -81,8 +97,45 @@ onMounted(load)
           >
             <AppIcon name="trash" :size="16" />
           </button>
+
+          <!-- Ausstattung (nur Plätze) -->
+          <div v-if="kind === 'desks'" class="equipment-edit">
+            <span
+              v-for="tag in (item as Desk).equipment"
+              :key="tag"
+              class="equipment-tag"
+            >
+              {{ tag }}
+              <button
+                type="button"
+                class="equipment-tag__remove"
+                :aria-label="`${tag} von ${item.name} entfernen`"
+                :disabled="busy"
+                @click="setEquipment(item as Desk, (item as Desk).equipment.filter((t) => t !== tag))"
+              >
+                <AppIcon name="x" :size="12" />
+              </button>
+            </span>
+            <form
+              v-if="(item as Desk).equipment.length < 8"
+              class="equipment-add"
+              @submit.prevent="addEquipment(item as Desk, $event)"
+            >
+              <input
+                name="tag"
+                list="equipment-suggestions"
+                maxlength="30"
+                placeholder="+ Ausstattung"
+                :aria-label="`Ausstattung zu ${item.name} hinzufügen`"
+                :disabled="busy"
+              />
+            </form>
+          </div>
         </li>
       </ul>
+      <datalist v-if="kind === 'desks'" id="equipment-suggestions">
+        <option v-for="s in suggestions" :key="s" :value="s" />
+      </datalist>
 
       <form class="inline-form" @submit.prevent="add(kind)">
         <input

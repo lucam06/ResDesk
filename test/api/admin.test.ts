@@ -56,6 +56,19 @@ describe('Verwaltung', () => {
     assert.equal(p9.plan_col, null, 'neue Plätze sind noch nicht im Grundriss')
     assert.equal((await call(admin, 'DELETE', '/admin/desks/P9')).status, 200)
   })
+
+  it('pflegt die Ausstattung von Plätzen', async () => {
+    const res = await call(admin, 'PATCH', '/admin/desks/P2', { equipment: [' 2 Monitore ', 'Stehtisch', 'stehtisch'] })
+    assert.equal(res.status, 200)
+    const p2 = (await call(user, 'GET', '/resources')).data.desks.find((d: any) => d.id === 'P2')
+    assert.deepEqual(p2.equipment, ['2 Monitore', 'Stehtisch'], 'getrimmt, ohne Dubletten')
+    assert.equal(p2.name, 'Platz 2', 'Name bleibt unverändert')
+
+    assert.equal((await call(admin, 'PATCH', '/admin/desks/P2', { equipment: ['x'.repeat(31)] })).status, 400)
+    assert.equal((await call(admin, 'PATCH', '/admin/desks/P2', { equipment: Array(9).fill('a').map((a, i) => a + i) })).status, 400)
+    assert.equal((await call(admin, 'PATCH', '/admin/rooms/silent', { equipment: ['Beamer'] })).status, 400)
+    assert.equal((await call(admin, 'PATCH', '/admin/desks/GIBTSNICHT', { name: 'X' })).status, 404)
+  })
 })
 
 describe('Grundriss', () => {

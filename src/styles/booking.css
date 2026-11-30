@@ -531,3 +531,41 @@
 .myday__watches .icon {
   color: var(--link);
 }
+
+/* Ausstattung: Filterleiste und Anzeige auf der Kachel */
+.equip-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.equip-filter__label {
+  margin-right: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.equip-filter__result {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.fp-desk__equip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.fp-seat--dim {
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
