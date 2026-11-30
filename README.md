@@ -115,8 +115,29 @@ Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über 
   vorhandene Firmen-Proxy). Ohne HTTPS muss `COOKIE_SECURE=false` gesetzt werden, aber nur für Tests.
 - **Mailversand:** Ohne `SMTP_HOST` stehen die Login-Codes nur im Log (`docker compose logs app`).
   Für den echten Betrieb einen SMTP-Zugang eintragen (z. B. vom Firmen-Mailserver).
-- **Backup:** `docker compose exec db pg_dump -U resdesk resdesk > backup.sql`
+- **Datensicherung:** läuft automatisch, siehe unten.
 - **Update:** `git pull && docker compose up -d --build`
+
+### Datensicherung
+
+Der Dienst `backup` sichert die Datenbank beim Start und danach täglich um 2 Uhr nach `./backups`
+(z. B. `resdesk-2026-12-01_020000.sql.gz`). Sicherungen, die älter als 14 Tage sind, werden
+gelöscht. Uhrzeit und Aufbewahrung lassen sich über `BACKUP_HOUR` und `BACKUP_KEEP_DAYS` in `.env`
+ändern. Für echte Sicherheit den Ordner zusätzlich auf ein anderes System kopieren (z. B. per
+Firmen-Backup).
+
+```bash
+docker compose logs backup                                   # letzte Sicherungen ansehen
+docker compose exec backup sh /ops/backup.sh --once          # sofort sichern
+```
+
+**Wiederherstellen** (überschreibt die aktuelle Datenbank):
+
+```bash
+docker compose stop app
+gunzip -c backups/resdesk-2026-12-01_020000.sql.gz | docker compose exec -T db psql -U resdesk -d resdesk
+docker compose start app
+```
 
 ## Tests
 

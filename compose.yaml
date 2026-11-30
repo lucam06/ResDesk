@@ -37,5 +37,22 @@ services:
     ports:
       - '${APP_PORT:-3000}:3000'
 
+  # Tägliche Datenbanksicherung nach ./backups (siehe ops/backup.sh)
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ['sh', '/ops/backup.sh']
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./ops/backup.sh:/ops/backup.sh:ro
+      - ./backups:/backups
+
 volumes:
   pgdata:
