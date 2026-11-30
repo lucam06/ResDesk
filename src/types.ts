@@ -34,10 +34,20 @@ export interface FloorLayout {
   rows: number
 }
 
+/** Buchungsregeln (Verwaltung → Regeln) */
+export interface BookingRules {
+  maxDaysAhead: number | null
+  maxRoomMinutes: number | null
+  holidayState: string | null
+  /** Letzter buchbarer Tag (aus maxDaysAhead), null = unbegrenzt */
+  lastBookableDay: string | null
+}
+
 export interface Resources {
   desks: Desk[]
   rooms: Room[]
   layout: FloorLayout
+  rules: BookingRules
 }
 
 export interface DeskBooking {
@@ -63,6 +73,7 @@ export interface DayOverview {
   booked: number // belegte Arbeitsplätze
   myDesk: string | null // Name des eigenen Platzes
   myRooms: number // eigene Raumbuchungen
+  holiday: string | null // Name des Feiertags (wenn gesperrt)
 }
 
 /** Eigene kommende Buchungen ("Meine Buchungen") */

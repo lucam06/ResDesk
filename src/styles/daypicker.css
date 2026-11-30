@@ -150,6 +150,29 @@
   background: var(--on-primary);
 }
 
+/* Feiertag bzw. noch nicht buchbar */
+.daystrip__day--closed:not(.daystrip__day--selected) {
+  background: repeating-linear-gradient(-45deg, var(--surface-2) 0 4px, var(--surface) 4px 8px);
+}
+
+.daystrip__day--closed:not(.daystrip__day--selected) .daystrip__date {
+  color: var(--muted);
+}
+
+.daystrip__tag {
+  margin-top: 2px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--warning);
+}
+
+.daystrip__day--selected .daystrip__tag {
+  color: var(--on-primary);
+}
+
 /* Punkt: eigene Buchung an diesem Tag */
 .daystrip__mine {
   position: absolute;

@@ -3,7 +3,9 @@ import { Hono } from 'hono'
 import { normalizeEmail, requireAdmin, requireAuth, type AuthEnv } from './auth.ts'
 import { sql } from './db.ts'
 import { publish } from './events.ts'
+import { STATES } from './holidays.ts'
 import { readJson } from './http.ts'
+import { getRules, parseRules, saveRules } from './rules.ts'
 
 export const admin = new Hono<AuthEnv>()
 
@@ -109,6 +111,16 @@ for (const kind of ['desks', 'rooms'] as const) {
     return c.json({ ok: true })
   })
 }
+
+// ---- Buchungsregeln ----
+admin.get('/rules', ...guard, async (c) => c.json({ rules: await getRules(), states: STATES }))
+
+admin.put('/rules', ...guard, async (c) => {
+  const rules = parseRules(await readJson(c.req))
+  if (typeof rules === 'string') return c.json({ error: rules }, 400)
+  await saveRules(rules)
+  return c.json({ rules })
+})
 
 // ---- Grundriss ----
 const CHAIRS = ['top', 'bottom', 'left', 'right']

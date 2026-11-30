@@ -18,7 +18,12 @@ import {
 import type { DayOverview } from '../types'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ overview: DayOverview[]; deskCount: number }>()
+const props = defineProps<{
+  overview: DayOverview[]
+  deskCount: number
+  /** Letzter buchbarer Tag laut Regeln (null = unbegrenzt) */
+  lastBookableDay: string | null
+}>()
 const day = defineModel<string>({ required: true })
 
 const strip = ref<HTMLElement>()
@@ -33,12 +38,17 @@ function info(d: string) {
   const booked = o?.booked ?? 0
   const mine = Boolean(o?.myDesk || o?.myRooms)
   const ratio = props.deskCount ? booked / props.deskCount : 0
-  return { booked, mine, ratio }
+  const holiday = o?.holiday ?? null
+  const tooFar = !!props.lastBookableDay && d > props.lastBookableDay
+  return { booked, mine, ratio, holiday, tooFar }
 }
 
 function ariaLabel(d: string) {
-  const { booked, mine } = info(d)
-  const parts = [formatLong(d), `${booked} von ${props.deskCount} Plätzen belegt`]
+  const { booked, mine, holiday, tooFar } = info(d)
+  const parts = [formatLong(d)]
+  if (holiday) parts.push(`Feiertag: ${holiday}`)
+  else if (tooFar) parts.push('noch nicht buchbar')
+  else parts.push(`${booked} von ${props.deskCount} Plätzen belegt`)
   if (mine) parts.push('du hast hier eine Buchung')
   return parts.join(', ')
 }
@@ -129,7 +139,9 @@ function onDateInput(e: Event) {
           'daystrip__day--selected': d === day,
           'daystrip__day--today': d === todayIso,
           'daystrip__day--past': d < todayIso,
+          'daystrip__day--closed': info(d).holiday || info(d).tooFar,
         }"
+        :title="info(d).holiday ?? (info(d).tooFar ? 'Noch nicht buchbar' : undefined)"
         :aria-current="d === day ? 'date' : undefined"
         :aria-label="ariaLabel(d)"
         :tabindex="d === day || (!week.includes(day) && d === week[0]) ? 0 : -1"
@@ -137,7 +149,8 @@ function onDateInput(e: Event) {
       >
         <span class="daystrip__wd">{{ weekdayShort(d) }}</span>
         <span class="daystrip__date">{{ dayMonth(d) }}</span>
-        <span class="daystrip__meter" aria-hidden="true">
+        <span v-if="info(d).holiday" class="daystrip__tag" aria-hidden="true">Feiertag</span>
+        <span v-else class="daystrip__meter" aria-hidden="true">
           <span
             :class="{ 'daystrip__meter--full': info(d).ratio >= 1 }"
             :style="{ width: `${Math.round(info(d).ratio * 100)}%` }"

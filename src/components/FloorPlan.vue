@@ -15,6 +15,8 @@ const props = defineProps<{
   roomBookings: RoomBooking[]
   layout: FloorLayout
   isPast: boolean
+  /** Keine neuen Buchungen (Vergangenheit, Feiertag, zu weit im Voraus) */
+  closed: boolean
   busy: boolean
   favoriteDesk: string | null
 }>()
@@ -28,7 +30,7 @@ const emit = defineEmits<{
 const bookingByDesk = computed(() => new Map(props.bookings.map((b) => [b.desk_id, b])))
 const myBooking = computed(() => props.bookings.find((b) => b.mine))
 const freeCount = computed(() => props.desks.filter((d) => !bookingByDesk.value.has(d.id)).length)
-const canBook = computed(() => !props.isPast && !myBooking.value)
+const canBook = computed(() => !props.closed && !myBooking.value)
 
 /** Plätze mit Position; nicht platzierte kommen in Zeilen unter den Grundriss. */
 const seats = computed(() => {
@@ -77,6 +79,7 @@ function roomStatus(room: Room) {
     if (current) return `Belegt bis ${timeOf(current.ends_at)}`
   }
   if (props.isPast) return list.length ? `${list.length} Buchung${list.length > 1 ? 'en' : ''}` : 'Keine Buchungen'
+  if (props.closed && !list.length) return 'Nicht buchbar'
   if (!list.length) return 'Ganzer Tag frei'
   return `${list.length} Buchung${list.length > 1 ? 'en' : ''}`
 }
@@ -108,7 +111,7 @@ function seatLabel(name: string, b?: DeskBooking) {
     <AppIcon name="info" />
     An diesem Tag sind alle Plätze belegt.
   </p>
-  <p v-else-if="myBooking && !isPast && freeCount" class="hint">
+  <p v-else-if="myBooking && !closed && freeCount" class="hint">
     Pro Tag ist ein Platz möglich. Zum Wechseln erst deinen Platz stornieren.
   </p>
   <p v-else-if="canBook" class="hint">Freien Tisch anklicken, um ihn zu buchen.</p>

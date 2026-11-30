@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// Verwaltung (nur für Admins): Unterseiten Mitglieder, Plätze & Räume, Grundriss
+// Verwaltung (nur für Admins): Unterseiten Mitglieder, Plätze & Räume, Grundriss, Regeln
 import { adminSection, href, type AdminSection } from '../lib/router'
 import type { IconName } from '../lib/icons'
 import type { Member } from '../types'
 import AdminLayout from './AdminLayout.vue'
 import AdminMembers from './AdminMembers.vue'
 import AdminResources from './AdminResources.vue'
+import AdminRules from './AdminRules.vue'
 import AppIcon from './AppIcon.vue'
 
 defineProps<{ member: Member }>()
@@ -14,6 +15,7 @@ const SECTIONS: { id: AdminSection; label: string; short: string; icon: IconName
   { id: 'mitglieder', label: 'Mitglieder', short: 'Mitglieder', icon: 'users', text: 'Wer ResDesk nutzen darf' },
   { id: 'plaetze', label: 'Plätze & Räume', short: 'Plätze', icon: 'desk', text: 'Anlegen, umbenennen, löschen' },
   { id: 'grundriss', label: 'Grundriss', short: 'Grundriss', icon: 'layout', text: 'Anordnung im Büro' },
+  { id: 'regeln', label: 'Regeln', short: 'Regeln', icon: 'settings', text: 'Vorausbuchung, Raumdauer, Feiertage' },
 ]
 </script>
 
@@ -41,5 +43,6 @@ const SECTIONS: { id: AdminSection; label: string; short: string; icon: IconName
 
   <AdminMembers v-if="adminSection === 'mitglieder'" :member="member" />
   <AdminResources v-else-if="adminSection === 'plaetze'" />
-  <AdminLayout v-else />
+  <AdminLayout v-else-if="adminSection === 'grundriss'" />
+  <AdminRules v-else />
 </template>

@@ -1,18 +1,11 @@
 import { Hono } from 'hono'
 import { requireAuth, type AuthEnv } from './auth.ts'
-import {
-  berlinDate,
-  formatDay,
-  formatTime,
-  isISODate,
-  isWeekendDay,
-  parseTimestamp,
-  TIME_ZONE,
-  todayBerlin,
-} from './dates.ts'
+import { berlinDate, formatDay, formatTime, isISODate, parseTimestamp, TIME_ZONE, todayBerlin } from './dates.ts'
 import { sql } from './db.ts'
-import { readJson } from './http.ts'
 import { publish } from './events.ts'
+import { holidayOn, holidaysBetween } from './holidays.ts'
+import { readJson } from './http.ts'
+import { dayProblem, getRules, lastBookableDay } from './rules.ts'
 import { buildIcs, deskEvent, roomEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
 
@@ -24,12 +17,18 @@ function parseId(value: string): number | null {
 }
 
 bookings.get('/resources', requireAuth, async (c) => {
-  const [desks, rooms, [layout]] = await Promise.all([
+  const [desks, rooms, [layout], rules] = await Promise.all([
     sql`select id, name, plan_col, plan_row, chair from desks order by sort_order, id`,
     sql`select id, name, plan_col, plan_row, plan_span from rooms order by name`,
     sql`select value from settings where key = 'floor_plan'`,
+    getRules(),
   ])
-  return c.json({ desks, rooms, layout: layout?.value ?? { cols: 3, rows: 5 } })
+  return c.json({
+    desks,
+    rooms,
+    layout: layout?.value ?? { cols: 3, rows: 5 },
+    rules: { ...rules, lastBookableDay: lastBookableDay(rules) },
+  })
 })
 
 bookings.get('/bookings', requireAuth, async (c) => {
@@ -53,7 +52,8 @@ bookings.get('/bookings', requireAuth, async (c) => {
         and b.ends_at   > (${day}::date::timestamp       at time zone ${TIME_ZONE})
       order by b.starts_at`,
   ])
-  return c.json({ desks, rooms })
+  const rules = await getRules()
+  return c.json({ desks, rooms, holiday: holidayOn(day, rules.holidayState) })
 })
 
 /** Kurzübersicht für einen Zeitraum (z. B. eine Woche): Belegung und eigene Buchungen je Tag. */
@@ -85,7 +85,8 @@ bookings.get('/overview', requireAuth, async (c) => {
         and b.starts_at <  ((${to}::date + 1)::timestamp at time zone ${TIME_ZONE})
       group by 1`,
   ])
-  return c.json({ desks, rooms })
+  const rules = await getRules()
+  return c.json({ desks, rooms, holidays: holidaysBetween(from, to, rules.holidayState) })
 })
 
 /** Wer sitzt wann wo? (für die Wochenübersicht) */
@@ -115,10 +116,8 @@ bookings.post('/desk-bookings', requireAuth, async (c) => {
   if (typeof deskId !== 'string' || !isISODate(day)) {
     return c.json({ error: 'Ungültige Anfrage.' }, 400)
   }
-  if (day < todayBerlin()) {
-    return c.json({ error: 'Vergangene Tage können nicht gebucht werden.' }, 400)
-  }
-  if (isWeekendDay(day)) return c.json({ error: 'Am Wochenende kann nicht gebucht werden.' }, 400)
+  const problem = dayProblem(day, await getRules())
+  if (problem) return c.json({ error: problem }, 400)
   const member = c.get('member')
   const [booking] = await sql`
     with b as (
@@ -175,8 +174,12 @@ bookings.post('/room-bookings', requireAuth, async (c) => {
   if (end.getTime() <= Date.now()) {
     return c.json({ error: 'Vergangene Zeiträume können nicht gebucht werden.' }, 400)
   }
-  if (isWeekendDay(berlinDate(start))) {
-    return c.json({ error: 'Am Wochenende kann nicht gebucht werden.' }, 400)
+  const rules = await getRules()
+  const problem = dayProblem(berlinDate(start), rules)
+  if (problem) return c.json({ error: problem }, 400)
+  const minutes = (end.getTime() - start.getTime()) / 60_000
+  if (rules.maxRoomMinutes !== null && minutes > rules.maxRoomMinutes) {
+    return c.json({ error: `Räume können höchstens ${rules.maxRoomMinutes} Minuten am Stück gebucht werden.` }, 400)
   }
   const member = c.get('member')
   const [booking] = await sql`

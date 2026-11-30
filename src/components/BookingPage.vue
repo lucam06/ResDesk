@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, handleApiError } from '../lib/api'
-import { firstWorkday, hhmm, isWeekend, shiftWorkday, timeOf, today, workweek } from '../lib/dates'
+import {
+  firstWorkday,
+  formatLong,
+  hhmm,
+  isWeekend,
+  shiftWorkday,
+  timeOf,
+  today,
+  workweek,
+} from '../lib/dates'
 import { useLiveChanges } from '../lib/live'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
 import type {
+  BookingRules,
   DayOverview,
   Desk,
   DeskBooking,
@@ -30,6 +40,8 @@ const layout = ref<FloorLayout>({ cols: 3, rows: 5 })
 const deskBookings = ref<DeskBooking[]>([])
 const roomBookings = ref<RoomBooking[]>([])
 const overview = ref<DayOverview[]>([])
+const rules = ref<BookingRules>({ maxDaysAhead: null, maxRoomMinutes: null, holidayState: null, lastBookableDay: null })
+const holiday = ref<string | null>(null) // Feiertag am gewählten Tag
 const loaded = ref(false) // erste Daten sind da
 const loading = ref(false) // Tageswechsel läuft
 const busy = ref(false) // Buchen/Stornieren läuft
@@ -37,6 +49,10 @@ const tab = ref('desks') // nur auf schmalen Bildschirmen sichtbar
 
 const isPast = computed(() => day.value < today())
 const weekend = computed(() => isWeekend(day.value))
+/** Weiter in der Zukunft, als die Regeln erlauben */
+const tooFar = computed(() => !!rules.value.lastBookableDay && day.value > rules.value.lastBookableDay)
+/** Neue Buchungen nicht möglich (Bestehende lassen sich – außer in der Vergangenheit – stornieren) */
+const closed = computed(() => isPast.value || tooFar.value || !!holiday.value)
 const bookingsByRoom = computed(() => {
   const map = new Map<string, RoomBooking[]>(rooms.value.map((r) => [r.id, []]))
   for (const b of roomBookings.value) map.get(b.room_id)?.push(b)
@@ -63,6 +79,7 @@ async function loadResources() {
   desks.value = res.desks
   rooms.value = res.rooms
   layout.value = res.layout
+  rules.value = res.rules
 }
 
 // Laufende Nummer: Antworten für einen inzwischen verlassenen Tag werden verworfen.
@@ -73,7 +90,7 @@ async function loadBookings(quiet = false) {
   const d = day.value
   if (!quiet) loading.value = true
   const res = await run(() =>
-    api<{ desks: DeskBooking[]; rooms: RoomBooking[] }>('GET', `/bookings?day=${d}`),
+    api<{ desks: DeskBooking[]; rooms: RoomBooking[]; holiday: string | null }>('GET', `/bookings?day=${d}`),
   )
   if (no !== bookingsRequest) return
   loading.value = false
@@ -81,11 +98,13 @@ async function loadBookings(quiet = false) {
   if (!res) return
   deskBookings.value = res.desks
   roomBookings.value = res.rooms
+  holiday.value = res.holiday
 }
 
 interface OverviewResponse {
   desks: { day: string; booked: number; my_desk: string | null }[]
   rooms: { day: string; mine: number }[]
+  holidays: { day: string; name: string }[]
 }
 
 let overviewRequest = 0
@@ -103,6 +122,7 @@ async function loadOverview() {
       booked: desk?.booked ?? 0,
       myDesk: desk?.my_desk ?? null,
       myRooms: res.rooms.find((x) => x.day === d)?.mine ?? 0,
+      holiday: res.holidays.find((x) => x.day === d)?.name ?? null,
     }
   })
 }
@@ -214,7 +234,12 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
 <template>
   <div class="progress" :class="{ 'progress--active': loading && loaded }" aria-hidden="true" />
 
-  <DayPicker v-model="day" :overview="overview" :desk-count="desks.length" />
+  <DayPicker
+    v-model="day"
+    :overview="overview"
+    :desk-count="desks.length"
+    :last-bookable-day="rules.lastBookableDay"
+  />
 
   <!-- Erste Ladephase: Platzhalter in der späteren Form, damit nichts springt -->
   <div v-if="!loaded" class="board" aria-busy="true" aria-label="Wird geladen">
@@ -239,6 +264,15 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
       <AppIcon name="clock" />
       Dieser Tag liegt in der Vergangenheit, du kannst ihn nur ansehen.
     </p>
+    <p v-else-if="holiday" class="notice notice--warning">
+      <AppIcon name="sun" />
+      {{ holiday }} ist ein Feiertag – an diesem Tag kann nicht gebucht werden.
+    </p>
+    <p v-else-if="tooFar" class="notice notice--info">
+      <AppIcon name="calendar" />
+      Für diesen Tag kann noch nicht gebucht werden: höchstens {{ rules.maxDaysAhead }} Tage im
+      Voraus (bis {{ formatLong(rules.lastBookableDay!) }}).
+    </p>
 
     <div class="board" :class="{ 'board--loading': loading }" :aria-busy="loading">
       <div class="board__col">
@@ -248,6 +282,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           :desk-bookings="deskBookings"
           :room-bookings="roomBookings"
           :is-past="isPast"
+          :closed="closed"
           :busy="busy"
           :favorite-desk="props.member.favorite_desk"
           @book-desk="bookDesk"
@@ -286,6 +321,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             :room-bookings="roomBookings"
             :layout="layout"
             :is-past="isPast"
+            :closed="closed"
             :busy="busy"
             :favorite-desk="props.member.favorite_desk"
             @book="bookDesk"
@@ -310,6 +346,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
             :room="room"
             :day="day"
             :bookings="bookingsByRoom.get(room.id) ?? []"
+            :closed="closed"
+            :max-minutes="rules.maxRoomMinutes"
             :busy="busy"
             @book="(start, end) => bookRoom(room, start, end)"
             @cancel="cancelRoom"

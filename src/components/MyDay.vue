@@ -11,6 +11,8 @@ const props = defineProps<{
   deskBookings: DeskBooking[]
   roomBookings: RoomBooking[]
   isPast: boolean
+  /** Keine neuen Buchungen möglich */
+  closed: boolean
   busy: boolean
   favoriteDesk: string | null
 }>()
@@ -29,7 +31,7 @@ const roomName = (id: string) => props.rooms.find((r) => r.id === id)?.name ?? i
 /** Lieblingsplatz: frei → Ein-Klick-Buchung, belegt → Hinweis */
 const favorite = computed(() => {
   const id = props.favoriteDesk
-  if (!id || props.isPast || myDesk.value || !props.desks.some((d) => d.id === id)) return null
+  if (!id || props.closed || myDesk.value || !props.desks.some((d) => d.id === id)) return null
   const taken = props.deskBookings.some((b) => b.desk_id === id)
   return { id, name: deskName(id), taken }
 })
@@ -78,7 +80,9 @@ const isOver = (b: RoomBooking) => new Date(b.ends_at).getTime() <= Date.now()
       {{
         isPast
           ? 'An diesem Tag hattest du nichts gebucht.'
-          : 'Noch nichts gebucht. Wähle einen freien Platz oder eine Zeit im Raum.'
+          : closed
+            ? 'Für diesen Tag hast du nichts gebucht.'
+            : 'Noch nichts gebucht. Wähle einen freien Platz oder eine Zeit im Raum.'
       }}
     </p>
 

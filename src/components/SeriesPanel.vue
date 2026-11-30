@@ -7,7 +7,12 @@ import { showToast } from '../lib/toast'
 import type { Desk, DeskSeries, Member } from '../types'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ member: Member; desks: Desk[] }>()
+const props = defineProps<{
+  member: Member
+  desks: Desk[]
+  /** Letzter buchbarer Tag laut Regeln (null = unbegrenzt) */
+  lastBookableDay: string | null
+}>()
 const emit = defineEmits<{ changed: [] }>()
 
 const MAX_DAYS = 120 // wie auf dem Server
@@ -33,7 +38,11 @@ function untilForWeeks(weeks: number) {
   return d
 }
 
-const maxUntil = computed(() => addDays(today(), MAX_DAYS))
+/** Spätestes Enddatum: Serien-Höchstdauer bzw. Vorausbuchungs-Grenze, was früher ist */
+const maxUntil = computed(() => {
+  const seriesMax = addDays(today(), MAX_DAYS)
+  return props.lastBookableDay && props.lastBookableDay < seriesMax ? props.lastBookableDay : seriesMax
+})
 
 /** Termine, die das Formular erzeugen würde */
 const days = computed(() => {
@@ -61,7 +70,8 @@ function resetForm() {
   editing.value = null
   deskId.value = props.member.favorite_desk ?? props.desks[0]?.id ?? ''
   weekdays.value = []
-  until.value = untilForWeeks(4)
+  const fourWeeks = untilForWeeks(4)
+  until.value = fourWeeks <= maxUntil.value ? fourWeeks : maxUntil.value
 }
 
 async function startEdit(s: DeskSeries) {
@@ -246,7 +256,7 @@ onMounted(load)
         <input id="series-until" v-model="until" type="date" :min="today()" :max="maxUntil" required />
         <div class="chips" aria-label="Schnellauswahl">
           <button
-            v-for="w in QUICK_WEEKS"
+            v-for="w in QUICK_WEEKS.filter((w) => untilForWeeks(w) <= maxUntil)"
             :key="w"
             type="button"
             class="chip-btn"

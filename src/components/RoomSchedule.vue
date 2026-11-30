@@ -12,6 +12,10 @@ const props = defineProps<{
   room: Room
   day: string
   bookings: RoomBooking[]
+  /** Keine neuen Buchungen (Vergangenheit, Feiertag, zu weit im Voraus) */
+  closed: boolean
+  /** Längste Buchung am Stück in Minuten (null = unbegrenzt) */
+  maxMinutes: number | null
   busy: boolean
 }>()
 
@@ -50,12 +54,18 @@ const slots = computed<Slot[]>(() => {
 })
 
 const isFree = (s: Slot | undefined) => !!s && !s.booking && !s.past
-const rangeFree = (from: number, to: number) => slots.value.slice(from, to + 1).every(isFree)
+/** Auswählbar: frei und der Tag ist nicht gesperrt */
+const canSelect = (s: Slot | undefined) => !props.closed && isFree(s)
+const rangeFree = (from: number, to: number) => slots.value.slice(from, to + 1).every(canSelect)
+/** Höchstzahl Viertelstunden pro Buchung */
+const maxSlots = computed(() => (props.maxMinutes ? props.maxMinutes / SLOT_MINUTES : Infinity))
 const freeMinutes = computed(() => slots.value.filter(isFree).length * SLOT_MINUTES)
 const allPast = computed(() => slots.value.every((s) => s.past))
 const statusLabel = computed(() => {
+  if (allPast.value) return 'vorbei'
+  if (props.closed) return 'nicht buchbar'
   if (freeMinutes.value) return `${formatDuration(freeMinutes.value)} frei`
-  return allPast.value ? 'vorbei' : 'ausgebucht'
+  return 'ausgebucht'
 })
 
 /** Zeitstempel → Minuten seit Mitternacht des angezeigten Tages (Ortszeit) */
@@ -122,7 +132,13 @@ const selection = computed(() => {
   if (selStart.value === null || selEnd.value === null) return null
   const from = slots.value[selStart.value].minutes
   const to = slots.value[selEnd.value].minutes + SLOT_MINUTES
-  return { from, to, label: `${hhmm(from)}–${hhmm(to)}`, duration: formatDuration(to - from) }
+  return {
+    from,
+    to,
+    label: `${hhmm(from)}–${hhmm(to)}`,
+    duration: formatDuration(to - from),
+    tooLong: props.maxMinutes !== null && to - from > props.maxMinutes,
+  }
 })
 
 const isSelected = (s: Slot) =>
@@ -130,7 +146,7 @@ const isSelected = (s: Slot) =>
 
 /** Tippen/Enter: erster Klick = Start, zweiter (späterer) Klick = Ende */
 function tap(slot: Slot) {
-  if (!isFree(slot)) return
+  if (!canSelect(slot)) return
   const start = selStart.value
   if (start !== null && selEnd.value === start && slot.index > start && rangeFree(start, slot.index)) {
     selEnd.value = slot.index
@@ -162,7 +178,7 @@ function onPointerDown(e: PointerEvent) {
   if (!lastPointerWasMouse || e.button !== 0) return
   if ((e.target as HTMLElement).closest('.booking')) return
   const i = slotAt(e)
-  if (!isFree(slots.value[i])) return
+  if (!canSelect(slots.value[i])) return
   e.preventDefault()
   focusIndex.value = i
   const start = selStart.value
@@ -183,8 +199,9 @@ function onPointerMove(e: PointerEvent) {
   let from = anchor
   let to = anchor
   // Nur bis zur nächsten belegten/vergangenen Viertelstunde ausdehnen
-  while (to < i && isFree(slots.value[to + 1])) to++
-  while (from > i && isFree(slots.value[from - 1])) from--
+  // Nur bis zur nächsten belegten Viertelstunde bzw. bis zur erlaubten Höchstdauer
+  while (to < i && canSelect(slots.value[to + 1]) && to - anchor + 1 < maxSlots.value) to++
+  while (from > i && canSelect(slots.value[from - 1]) && anchor - from + 1 < maxSlots.value) from--
   selStart.value = from
   selEnd.value = to
 }
@@ -228,9 +245,12 @@ function onKeydown(e: KeyboardEvent) {
   target = Math.min(SLOT_COUNT - 1, Math.max(0, target))
 
   if (e.shiftKey && selStart.value !== null && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-    if (e.key === 'ArrowDown' && target === selEnd.value! + 1 && isFree(slots.value[target])) {
+    const length = selEnd.value! - selStart.value + 1
+    if (length >= maxSlots.value) {
+      // Höchstdauer erreicht – nicht weiter ausdehnen
+    } else if (e.key === 'ArrowDown' && target === selEnd.value! + 1 && canSelect(slots.value[target])) {
       selEnd.value = target
-    } else if (e.key === 'ArrowUp' && target === selStart.value - 1 && isFree(slots.value[target])) {
+    } else if (e.key === 'ArrowUp' && target === selStart.value - 1 && canSelect(slots.value[target])) {
       selStart.value = target
     }
   }
@@ -261,7 +281,7 @@ watch(
       <AppIcon name="room" />
       {{ room.name }}
     </h2>
-    <span class="badge" :class="freeMinutes ? 'badge--success' : 'badge--neutral'">
+    <span class="badge" :class="freeMinutes && !closed ? 'badge--success' : 'badge--neutral'">
       {{ statusLabel }}
     </span>
   </div>
@@ -273,7 +293,7 @@ watch(
     <li><span class="legend__swatch legend__swatch--past" />Vergangen</li>
   </ul>
 
-  <p v-if="freeMinutes" class="hint">Zeitraum mit der Maus ziehen – oder Start und Ende nacheinander antippen.</p>
+  <p v-if="freeMinutes && !closed" class="hint">Zeitraum mit der Maus ziehen – oder Start und Ende nacheinander antippen.</p>
 
   <div class="timeline">
     <div class="timeline__hours" aria-hidden="true">
@@ -306,10 +326,10 @@ watch(
         class="tslot"
         :class="{
           'tslot--hour': slot.minutes % 60 === 0,
-          'tslot--free': isFree(slot),
+          'tslot--free': canSelect(slot),
         }"
         :tabindex="slot.index === focusIndex ? 0 : -1"
-        :aria-disabled="!isFree(slot)"
+        :aria-disabled="!canSelect(slot)"
         :aria-pressed="isSelected(slot)"
         :aria-label="slotLabel(slot)"
         @click="onSlotClick($event, slot)"
@@ -358,13 +378,18 @@ watch(
         <span>
           <strong class="tabular">{{ selection.label }}</strong>
           <span class="muted"> · {{ selection.duration }}</span>
+          <span v-if="selection.tooLong" class="selection-bar__warning">
+            Höchstens {{ formatDuration(maxMinutes!) }} am Stück
+          </span>
         </span>
       </span>
       <span class="selection-bar__actions">
         <button class="btn btn--icon btn--sm" aria-label="Auswahl aufheben" title="Auswahl aufheben" @click="clearSelection">
           <AppIcon name="x" />
         </button>
-        <button class="btn btn--primary btn--sm" :disabled="busy" @click="book">Buchen</button>
+        <button class="btn btn--primary btn--sm" :disabled="busy || selection.tooLong" @click="book">
+          Buchen
+        </button>
       </span>
     </div>
   </Transition>

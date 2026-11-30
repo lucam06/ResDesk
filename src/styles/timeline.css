@@ -223,3 +223,10 @@
   gap: var(--space-1);
   flex: none;
 }
+
+.selection-bar__warning {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--warning);
+}

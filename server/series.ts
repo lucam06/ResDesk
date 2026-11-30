@@ -5,7 +5,9 @@ import { requireAuth, type AuthEnv, type Member } from './auth.ts'
 import { addDaysISO, formatDay, isISODate, isoWeekday, todayBerlin } from './dates.ts'
 import { sql } from './db.ts'
 import { publish } from './events.ts'
+import { holidayOn } from './holidays.ts'
 import { readJson } from './http.ts'
+import { getRules, lastBookableDay, type Rules } from './rules.ts'
 import { buildIcs, deskEvent } from './ics.ts'
 import { sendBookingMail } from './mail.ts'
 
@@ -45,12 +47,16 @@ function seriesDays({ weekdays, until }: SeriesInput): string[] {
   return days
 }
 
-/** Bucht die Tage; belegte oder schon anders gebuchte Tage werden übersprungen. */
-async function bookDays(db: ISql, seriesId: number, input: SeriesInput, email: string) {
+/**
+ * Bucht die Tage; Feiertage, belegte und schon anders gebuchte Tage werden übersprungen
+ * (und als „skipped“ gemeldet).
+ */
+async function bookDays(db: ISql, seriesId: number, input: SeriesInput, email: string, rules: Rules) {
   const days = seriesDays(input)
+  const bookable = days.filter((d) => !holidayOn(d, rules.holidayState))
   const inserted = await db`
     insert into desk_bookings (desk_id, day, member_email, series_id)
-    select ${input.deskId}, d::date, ${email}, ${seriesId} from unnest(${days}::text[]) as d
+    select ${input.deskId}, d::date, ${email}, ${seriesId} from unnest(${bookable}::text[]) as d
     on conflict do nothing
     returning id, to_char(day, 'YYYY-MM-DD') as day`
   const booked = inserted.map((r) => r.day as string).sort()
@@ -67,6 +73,16 @@ async function confirm(member: Member, subject: string, deskName: string, rows: 
       .join('\n')}`,
     buildIcs(rows.map((r) => deskEvent({ ...r, desk_name: deskName }))),
   )
+}
+
+/** Regeln laden und prüfen, ob die Serie in den erlaubten Vorlauf passt */
+async function rulesFor(input: SeriesInput): Promise<Rules | string> {
+  const rules = await getRules()
+  const last = lastBookableDay(rules)
+  if (last && input.until > last) {
+    return `Buchungen sind höchstens ${rules.maxDaysAhead} Tage im Voraus möglich (bis ${formatDay(last)}).`
+  }
+  return rules
 }
 
 const deskName = async (id: string) =>
@@ -91,6 +107,8 @@ series.get('/desk-series', requireAuth, async (c) => {
 series.post('/desk-series', requireAuth, async (c) => {
   const input = parseInput(await readJson(c.req))
   if (typeof input === 'string') return c.json({ error: input }, 400)
+  const rules = await rulesFor(input)
+  if (typeof rules === 'string') return c.json({ error: rules }, 400)
   const name = await deskName(input.deskId)
   if (!name) return c.json({ error: 'Platz existiert nicht.' }, 400)
   const member = c.get('member')
@@ -100,7 +118,7 @@ series.post('/desk-series', requireAuth, async (c) => {
       insert into desk_series (member_email, desk_id, weekdays, until)
       values (${member.email}, ${input.deskId}, ${input.weekdays}, ${input.until})
       returning id`
-    return { id: row.id as number, ...(await bookDays(tx, row.id, input, member.email)) }
+    return { id: row.id as number, ...(await bookDays(tx, row.id, input, member.email, rules)) }
   })
   await confirm(member, `Gebucht: ${name} an ${result.booked.length} Tagen`, name, result.inserted as never)
   publish({ kind: 'desks', days: result.booked })
@@ -112,6 +130,8 @@ series.put('/desk-series/:id', requireAuth, async (c) => {
   const id = Number(c.req.param('id'))
   const input = parseInput(await readJson(c.req))
   if (typeof input === 'string') return c.json({ error: input }, 400)
+  const rules = await rulesFor(input)
+  if (typeof rules === 'string') return c.json({ error: rules }, 400)
   const name = await deskName(input.deskId)
   if (!name) return c.json({ error: 'Platz existiert nicht.' }, 400)
   const member = c.get('member')
@@ -125,7 +145,7 @@ series.put('/desk-series/:id', requireAuth, async (c) => {
     const removed = await tx`
       delete from desk_bookings where series_id = ${id} and day >= ${todayBerlin()}
       returning desk_id, to_char(day, 'YYYY-MM-DD') as day`
-    return { removed, ...(await bookDays(tx, id, input, member.email)) }
+    return { removed, ...(await bookDays(tx, id, input, member.email, rules)) }
   })
   if (!result) return c.json({ error: 'Serie nicht gefunden.' }, 404)
   await confirm(member, `Serie geändert: ${name} an ${result.booked.length} Tagen`, name, result.inserted as never)

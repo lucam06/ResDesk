@@ -7,7 +7,7 @@ import { useLiveChanges } from '../lib/live'
 import { navigate } from '../lib/router'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
-import type { Desk, Member, MyBookings } from '../types'
+import type { Desk, Member, MyBookings, Resources } from '../types'
 import AppIcon from './AppIcon.vue'
 import SeriesPanel from './SeriesPanel.vue'
 
@@ -16,6 +16,7 @@ defineProps<{ member: Member }>()
 const data = ref<MyBookings | null>(null)
 const desks = ref<Desk[]>([])
 const busy = ref(false)
+const lastBookableDay = ref<string | null>(null)
 const seriesPanel = ref<InstanceType<typeof SeriesPanel>>()
 
 interface Item {
@@ -70,10 +71,13 @@ const count = computed(() => (data.value ? data.value.desks.length + data.value.
 async function load() {
   const [mine, res] = await Promise.all([
     tryApi<MyBookings>('GET', '/my-bookings'),
-    tryApi<{ desks: Desk[] }>('GET', '/resources'),
+    tryApi<Resources>('GET', '/resources'),
   ])
   if (mine) data.value = mine
-  if (res) desks.value = res.desks
+  if (res) {
+    desks.value = res.desks
+    lastBookableDay.value = res.rules.lastBookableDay
+  }
 }
 
 async function cancel(item: Item) {
@@ -170,6 +174,12 @@ onMounted(load)
       </article>
     </section>
 
-    <SeriesPanel ref="seriesPanel" :member="member" :desks="desks" @changed="load" />
+    <SeriesPanel
+      ref="seriesPanel"
+      :member="member"
+      :desks="desks"
+      :last-bookable-day="lastBookableDay"
+      @changed="load"
+    />
   </div>
 </template>

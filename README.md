@@ -22,6 +22,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - **Verwaltung im Browser** für Admins: Mitglieder, Plätze & Räume und ein **Grundriss-Editor**
   (Plätze/Räume per Klick oder Ziehen anordnen, Stuhlseite, Rastergröße)
 - **Live-Aktualisierung**: Buchungen anderer erscheinen sofort, ohne Neuladen
+- **Buchungsregeln** (Verwaltung → Regeln): wie weit im Voraus gebucht werden darf, wie lange der
+  Raum am Stück belegt werden darf und gesetzliche Feiertage eines Bundeslands sperren
 - Funktioniert am Handy und lässt sich dort wie eine App installieren
 
 **Technik:** Vue 3 + Vite (Frontend) · Node.js 26 + Hono (Backend, TypeScript) · PostgreSQL 18 ·
