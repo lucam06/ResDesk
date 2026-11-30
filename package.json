@@ -14,7 +14,8 @@
     "start": "node server/index.ts",
     "member": "node server/cli.ts",
     "typecheck": "vue-tsc --build",
-    "test": "TZ=Europe/Berlin node --test --test-concurrency=1 \"test/**/*.test.ts\""
+    "test": "TZ=Europe/Berlin node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:e2e": "TZ=Europe/Berlin playwright test"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -23,6 +24,8 @@
     "postgres": "^4.2.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@vitejs/plugin-vue": "^6.0.11",

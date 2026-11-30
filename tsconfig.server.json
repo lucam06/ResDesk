@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["server/**/*.ts", "test/**/*.ts", "src/lib/dates.ts", "src/lib/floorplan.ts"]
+  "include": ["server/**/*.ts", "test/**/*.ts", "playwright.config.ts", "src/lib/dates.ts", "src/lib/floorplan.ts"]
 }

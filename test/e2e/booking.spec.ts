@@ -1,0 +1,75 @@
+import { clearBookings, expect, openDay, pageAs, test, workday } from './fixtures.ts'
+
+test.beforeEach(clearBookings)
+
+test('Platz im Grundriss buchen und stornieren (mit Rückgängig)', async ({ browser }) => {
+  const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+  await openDay(page, workday(1))
+
+  await page.getByRole('button', { name: 'Platz 3 buchen' }).click()
+  await expect(page.locator('.toast')).toContainText('Platz 3 gebucht')
+  await expect(page.locator('.fp-desk--mine')).toContainText('Platz 3')
+  await expect(page.locator('.myday')).toContainText('Platz 3')
+
+  await page.locator('.fp-desk--mine').getByRole('button', { name: 'Stornieren' }).click()
+  await expect(page.locator('.fp-desk--mine')).toHaveCount(0)
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(page.locator('.fp-desk--mine')).toContainText('Platz 3')
+})
+
+test('Buchungen anderer erscheinen ohne Neuladen', async ({ browser }) => {
+  const day = workday(1)
+  const anna = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+  const ben = await pageAs(browser, 'ben@example.com', 'Ben Muster')
+  await openDay(anna, day)
+  await openDay(ben, day)
+
+  await ben.getByRole('button', { name: 'Platz 5 buchen' }).click()
+  await expect(ben.locator('.fp-desk--mine')).toContainText('Platz 5')
+
+  // Anna hat nichts neu geladen – die Änderung kommt per Live-Aktualisierung
+  const seat = anna.locator('.fp-seat', { hasText: 'Platz 5' })
+  await expect(seat.locator('.fp-desk--booked')).toContainText('Ben', { timeout: 5000 })
+  await expect(anna.locator('.panel__head .badge').first()).toContainText('7 von 8 frei')
+})
+
+test('Raum per Ziehen buchen', async ({ browser }) => {
+  const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+  await openDay(page, workday(1))
+
+  const track = page.locator('.timeline__track')
+  const box = (await track.boundingBox())!
+  const slot = box.height / 48 // 07:00–19:00 in Viertelstunden
+  const y = (i: number) => box.y + slot * i + slot / 2
+  await page.mouse.move(box.x + 50, y(12)) // 10:00
+  await page.mouse.down()
+  await page.mouse.move(box.x + 50, y(15), { steps: 4 }) // bis 11:00
+  await page.mouse.up()
+
+  await expect(page.locator('.selection-bar')).toContainText('10:00–11:00')
+  await page.locator('.selection-bar').getByRole('button', { name: 'Buchen' }).click()
+  await expect(page.locator('.booking--mine')).toContainText('10:00–11:00')
+  await expect(page.locator('.myday')).toContainText('Silent Room')
+})
+
+test('Raum per Tastatur buchen', async ({ browser }) => {
+  const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+  await openDay(page, workday(2))
+
+  await page.locator('.tslot[tabindex="0"]').focus()
+  await page.keyboard.press('Enter') // 07:00 auswählen
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(page.locator('.selection-bar')).toContainText('07:00–07:45')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.selection-bar')).toHaveCount(0)
+})
+
+test('Auf dem Handy: Reiter für Plätze und Raum', async ({ browser }) => {
+  const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel', { mobile: true })
+  await openDay(page, workday(1))
+  await expect(page.locator('#panel-desks')).toBeVisible()
+  await expect(page.locator('#panel-silent')).toBeHidden()
+  await page.getByRole('tab', { name: 'Silent Room' }).click()
+  await expect(page.locator('#panel-silent')).toBeVisible()
+})

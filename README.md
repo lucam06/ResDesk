@@ -158,13 +158,19 @@ docker compose start app
 ## Tests
 
 ```bash
-npm test
+npm test                              # API- und Unit-Tests
+npx playwright install chromium       # einmalig: Browser für die Browser-Tests
+npm run test:e2e                      # Browser-Tests (baut die App und startet einen eigenen Server)
 ```
 
 Die API-Tests laufen gegen eine eigene Datenbank `resdesk_test` auf demselben PostgreSQL-Server wie
 `DATABASE_URL`. Sie wird bei jedem Lauf neu angelegt; die Entwicklungsdatenbank bleibt unberührt.
-Mails werden in Tests nicht verschickt, sondern im Speicher gesammelt. Die CI führt die Tests bei
-jedem Push mit einer eigenen PostgreSQL-Instanz aus.
+Mails werden in Tests nicht verschickt, sondern im Speicher gesammelt.
+
+Die Browser-Tests (Playwright, `test/e2e/`) starten ResDesk auf Port 4173 mit einer eigenen
+Datenbank `resdesk_e2e` und prüfen die Hauptwege: Buchen, Live-Aktualisierung, Raum per Maus und
+Tastatur, Handy-Ansicht. Die CI führt beide Testarten bei jedem Push mit einer eigenen
+PostgreSQL-Instanz aus.
 
 ## Datenbank ändern
 
