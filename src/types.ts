@@ -41,6 +41,9 @@ export interface BookingRules {
   maxDaysAhead: number | null
   maxRoomMinutes: number | null
   holidayState: string | null
+  /** Plätze ohne Check-in werden um checkInUntil freigegeben */
+  checkInRequired: boolean
+  checkInUntil: string
   /** Letzter buchbarer Tag (aus maxDaysAhead), null = unbegrenzt */
   lastBookableDay: string | null
 }
@@ -58,6 +61,8 @@ export interface DeskBooking {
   day: string // YYYY-MM-DD
   user_name: string
   mine: boolean
+  /** Eingecheckt (nur relevant, wenn Check-in verlangt wird) */
+  checked_in?: boolean
 }
 
 export interface RoomBooking {

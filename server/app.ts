@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import { admin } from './admin.ts'
 import { auth } from './auth.ts'
 import { bookings } from './bookings.ts'
+import { checkin } from './checkin.ts'
 import { config } from './config.ts'
 import { describeDbError } from './db.ts'
 import { events } from './events.ts'
@@ -30,6 +31,7 @@ app.route('/api', events)
 app.route('/api', me)
 app.route('/api', series)
 app.route('/api', watches)
+app.route('/api', checkin)
 app.route('/api', bookings)
 app.all('/api/*', (c) => c.json({ error: 'Nicht gefunden.' }, 404))
 

@@ -1,4 +1,4 @@
-import { clearBookings, expect, openDay, pageAs, test, workday } from './fixtures.ts'
+import { clearBookings, expect, openDay, pageAs, sql, test, todayBerlin, workday } from './fixtures.ts'
 
 test.beforeEach(clearBookings)
 
@@ -51,6 +51,25 @@ test('Benachrichtigen, wenn ein belegter Platz frei wird', async ({ browser }) =
   await anna.locator('.fp-desk--mine').getByRole('button', { name: 'Stornieren' }).click()
   await expect(ben.locator('.myday__watches')).toHaveCount(0, { timeout: 5000 })
   await expect(ben.getByRole('button', { name: 'Platz 2 buchen' })).toBeVisible()
+})
+
+test('Einchecken, wenn Check-in verlangt wird', async ({ browser }) => {
+  const today = todayBerlin()
+  test.skip([0, 6].includes(new Date(`${today}T12:00:00Z`).getUTCDay()), 'Am Wochenende gibt es keinen Tag zum Einchecken')
+  await sql`insert into settings (key, value) values ('rules', ${sql.json({ checkInRequired: true, checkInUntil: '12:00' })})
+            on conflict (key) do update set value = excluded.value`
+  try {
+    const anna = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
+    // Vorab gebucht (nicht heute) → noch nicht eingecheckt
+    await sql`insert into desk_bookings (desk_id, day, member_email) values ('P7', ${today}, 'anna@example.com')`
+    await openDay(anna, today)
+    await expect(anna.locator('.myday')).toContainText('Bis 12:00 Uhr einchecken')
+    await anna.locator('.myday').getByRole('button', { name: 'Einchecken' }).click()
+    await expect(anna.locator('.myday .checkin-ok')).toContainText('eingecheckt')
+    await expect(anna.locator('.myday').getByRole('button', { name: 'Einchecken' })).toHaveCount(0)
+  } finally {
+    await sql`delete from settings where key = 'rules'`
+  }
 })
 
 test('Raum per Ziehen buchen', async ({ browser }) => {

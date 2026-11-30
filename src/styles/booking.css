@@ -569,3 +569,20 @@
   opacity: 0.35;
   transition: opacity 0.2s;
 }
+
+/* Check-in in „Dein Tag“ */
+.checkin-due {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--warning);
+}
+
+.checkin-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--success);
+}

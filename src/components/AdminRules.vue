@@ -10,12 +10,23 @@ interface Rules {
   maxDaysAhead: number | null
   maxRoomMinutes: number | null
   holidayState: string | null
+  checkInRequired: boolean
+  checkInUntil: string
 }
 
 const loaded = ref(false)
 const busy = ref(false)
 const states = ref<Record<string, string>>({})
-const form = reactive<Rules>({ maxDaysAhead: null, maxRoomMinutes: null, holidayState: null })
+const form = reactive<Rules>({
+  maxDaysAhead: null,
+  maxRoomMinutes: null,
+  holidayState: null,
+  checkInRequired: false,
+  checkInUntil: '10:00',
+})
+
+/** Mögliche Check-in-Fristen 08:00–12:00 im Halbstundenraster */
+const CHECKIN_TIMES = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00']
 const saved = ref('')
 
 const ROOM_OPTIONS = [30, 60, 90, 120, 180, 240]
@@ -104,6 +115,27 @@ onMounted(load)
         An diesen Tagen kann niemand buchen; regelmäßige Buchungen lassen sie aus. Feiertage, die
         nur in einzelnen Gemeinden gelten, sind nicht enthalten.
       </p>
+    </section>
+
+    <section class="card stack" aria-labelledby="rule-checkin">
+      <h2 id="rule-checkin" class="section-title"><AppIcon name="clock" />Check-in</h2>
+      <label class="switch">
+        <input v-model="form.checkInRequired" type="checkbox" role="switch" />
+        <span class="switch__track" aria-hidden="true" />
+        <span>
+          <strong>Nicht genutzte Plätze freigeben</strong>
+          <span class="hint switch__hint">
+            Wer bis zur Frist nicht eincheckt, verliert den Platz für den Tag und bekommt eine Mail.
+            Wer am selben Tag bucht, gilt als eingecheckt.
+          </span>
+        </span>
+      </label>
+      <div v-if="form.checkInRequired" class="field">
+        <label for="checkin-until">Einchecken bis</label>
+        <select id="checkin-until" v-model="form.checkInUntil">
+          <option v-for="t in CHECKIN_TIMES" :key="t" :value="t">{{ t }} Uhr</option>
+        </select>
+      </div>
     </section>
 
     <div class="series__buttons">

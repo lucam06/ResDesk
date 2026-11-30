@@ -41,7 +41,14 @@ const layout = ref<FloorLayout>({ cols: 3, rows: 5 })
 const deskBookings = ref<DeskBooking[]>([])
 const roomBookings = ref<RoomBooking[]>([])
 const overview = ref<DayOverview[]>([])
-const rules = ref<BookingRules>({ maxDaysAhead: null, maxRoomMinutes: null, holidayState: null, lastBookableDay: null })
+const rules = ref<BookingRules>({
+  maxDaysAhead: null,
+  maxRoomMinutes: null,
+  holidayState: null,
+  checkInRequired: false,
+  checkInUntil: '10:00',
+  lastBookableDay: null,
+})
 const holiday = ref<string | null>(null) // Feiertag am gewählten Tag
 const watches = ref<DeskWatch[]>([]) // eigene „Benachrichtigen, wenn frei“ für den Tag
 const loaded = ref(false) // erste Daten sind da
@@ -152,6 +159,13 @@ async function change(action: () => Promise<unknown>, success: string, undo?: ()
     )
   }
   await reload()
+}
+
+async function checkIn(bookingId: number) {
+  const ok = await run(() => api('POST', `/desk-bookings/${bookingId}/check-in`))
+  if (!ok) return
+  showToast('Eingecheckt – dein Platz bleibt reserviert')
+  await loadBookings(true)
 }
 
 /** „Benachrichtigen, wenn frei“ ein-/ausschalten (deskId null = irgendein Platz) */
@@ -304,6 +318,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
           :busy="busy"
           :favorite-desk="props.member.favorite_desk"
           :watches="watches"
+          :check-in="day === today() && rules.checkInRequired ? rules.checkInUntil : null"
+          @check-in="checkIn"
           @unwatch="toggleWatch"
           @book-desk="bookDesk"
           @cancel-desk="cancelDesk"

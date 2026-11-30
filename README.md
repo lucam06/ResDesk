@@ -29,6 +29,8 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 - **Live-Aktualisierung**: Buchungen anderer erscheinen sofort, ohne Neuladen
 - **Buchungsregeln** (Verwaltung → Regeln): wie weit im Voraus gebucht werden darf, wie lange der
   Raum am Stück belegt werden darf und gesetzliche Feiertage eines Bundeslands sperren
+- **Check-in** (optional): Wer bis zur eingestellten Uhrzeit nicht eincheckt, verliert den Platz für
+  den Tag – andere können ihn dann buchen
 - Funktioniert am Handy und lässt sich dort wie eine App installieren
 
 **Technik:** Vue 3 + Vite (Frontend) · Node.js 26 + Hono (Backend, TypeScript) · PostgreSQL 18 ·

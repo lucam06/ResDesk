@@ -56,8 +56,10 @@ async function bookDays(db: ISql, seriesId: number, input: SeriesInput, email: s
   const days = seriesDays(input)
   const bookable = days.filter((d) => !holidayOn(d, rules.holidayState))
   const inserted = await db`
-    insert into desk_bookings (desk_id, day, member_email, series_id)
-    select ${input.deskId}, d::date, ${email}, ${seriesId} from unnest(${bookable}::text[]) as d
+    insert into desk_bookings (desk_id, day, member_email, series_id, checked_in_at)
+    select ${input.deskId}, d::date, ${email}, ${seriesId},
+           case when d::date = ${todayBerlin()}::date then now() end -- heute gebucht = anwesend
+    from unnest(${bookable}::text[]) as d
     on conflict do nothing
     returning id, to_char(day, 'YYYY-MM-DD') as day`
   const booked = inserted.map((r) => r.day as string).sort()

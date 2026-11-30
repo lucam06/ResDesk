@@ -40,7 +40,8 @@ bookings.get('/bookings', requireAuth, async (c) => {
   const [desks, rooms] = await Promise.all([
     sql`
       select b.id, b.desk_id, to_char(b.day, 'YYYY-MM-DD') as day,
-             m.display_name as user_name, b.member_email = ${me} as mine
+             m.display_name as user_name, b.member_email = ${me} as mine,
+             b.checked_in_at is not null as checked_in
       from desk_bookings b
       join members m on m.email = b.member_email
       where b.day = ${day}`,
@@ -125,8 +126,8 @@ bookings.post('/desk-bookings', requireAuth, async (c) => {
   const member = c.get('member')
   const [booking] = await sql`
     with b as (
-      insert into desk_bookings (desk_id, day, member_email)
-      values (${deskId}, ${day}, ${member.email})
+      insert into desk_bookings (desk_id, day, member_email, checked_in_at)
+      values (${deskId}, ${day}, ${member.email}, case when ${day}::date = ${todayBerlin()}::date then now() end)
       returning id, desk_id, day
     )
     select b.id, d.name as desk_name, to_char(b.day, 'YYYY-MM-DD') as day

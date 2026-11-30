@@ -10,9 +10,19 @@ export interface Rules {
   maxRoomMinutes: number | null
   /** Feiertage dieses Bundeslands sind gesperrt (null = keine) */
   holidayState: State | null
+  /** Plätze ohne Check-in werden um checkInUntil freigegeben */
+  checkInRequired: boolean
+  /** Uhrzeit "HH:MM" (Berlin), bis zu der eingecheckt werden muss */
+  checkInUntil: string
 }
 
-export const DEFAULT_RULES: Rules = { maxDaysAhead: null, maxRoomMinutes: null, holidayState: null }
+export const DEFAULT_RULES: Rules = {
+  maxDaysAhead: null,
+  maxRoomMinutes: null,
+  holidayState: null,
+  checkInRequired: false,
+  checkInUntil: '10:00',
+}
 
 export async function getRules(): Promise<Rules> {
   const [row] = await sql<{ value: Partial<Rules> }[]>`select value from settings where key = 'rules'`
@@ -30,9 +40,14 @@ export function parseRules(body: Record<string, unknown>): Rules | string {
   if (Number.isNaN(maxRoomMinutes) || (maxRoomMinutes !== null && maxRoomMinutes % 15 !== 0)) {
     return 'Raumdauer: Vielfaches von 15 Minuten (15–720) oder leer (unbegrenzt).'
   }
-  const holidayState = body.holidayState === null || body.holidayState === '' ? null : body.holidayState
+  const holidayState = body.holidayState === undefined || body.holidayState === null || body.holidayState === '' ? null : body.holidayState
   if (holidayState !== null && !isState(holidayState)) return 'Unbekanntes Bundesland.'
-  return { maxDaysAhead, maxRoomMinutes, holidayState }
+  const checkInRequired = body.checkInRequired === true
+  const checkInUntil = body.checkInUntil ?? DEFAULT_RULES.checkInUntil
+  if (typeof checkInUntil !== 'string' || !/^(0[6-9]|1[0-6]):(00|15|30|45)$/.test(checkInUntil)) {
+    return 'Check-in-Frist: Uhrzeit zwischen 06:00 und 16:45 im Viertelstundenraster.'
+  }
+  return { maxDaysAhead, maxRoomMinutes, holidayState, checkInRequired, checkInUntil }
 }
 
 export async function saveRules(rules: Rules) {

@@ -17,11 +17,14 @@ const props = defineProps<{
   favoriteDesk: string | null
   /** Eigene „Benachrichtigen, wenn frei“ für diesen Tag */
   watches: DeskWatch[]
+  /** Heute mit Check-in-Pflicht: Frist "HH:MM", sonst null */
+  checkIn: string | null
 }>()
 
 const emit = defineEmits<{
   'book-desk': [deskId: string]
   unwatch: [deskId: string | null]
+  'check-in': [bookingId: number]
   'cancel-desk': [bookingId: number]
   'cancel-room': [bookingId: number]
 }>()
@@ -52,7 +55,19 @@ const isOver = (b: RoomBooking) => new Date(b.ends_at).getTime() <= Date.now()
         <span class="myday__text">
           <strong>{{ deskName(myDesk.desk_id) }}</strong>
           <span class="muted">ganztägig</span>
+          <span v-if="checkIn && myDesk.checked_in" class="checkin-ok">
+            <AppIcon name="check" :size="14" />eingecheckt
+          </span>
+          <span v-else-if="checkIn" class="checkin-due">Bis {{ checkIn }} Uhr einchecken, sonst wird er freigegeben</span>
         </span>
+        <button
+          v-if="checkIn && !myDesk.checked_in"
+          class="btn btn--primary btn--sm"
+          :disabled="busy"
+          @click="emit('check-in', myDesk.id)"
+        >
+          Einchecken
+        </button>
         <button
           v-if="!isPast"
           class="btn btn--ghost btn--sm"
