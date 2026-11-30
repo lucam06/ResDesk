@@ -102,9 +102,10 @@
   box-shadow: none;
 }
 
-.daystrip__day--past .daystrip__date,
-.daystrip__day--past .daystrip__wd {
-  opacity: 0.6;
+.daystrip__day--past:not(.daystrip__day--selected) .daystrip__date {
+  /* Vergangen: zurückgenommene Textfarbe statt Transparenz (Kontrast bleibt ≥ 4,5:1) */
+  color: var(--muted);
+  font-weight: 500;
 }
 
 .daystrip__day--selected,

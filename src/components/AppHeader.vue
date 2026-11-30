@@ -67,7 +67,7 @@ onUnmounted(() => {
         >
           <AppIcon :name="item.icon" :size="16" />
           <span class="appnav__long">{{ item.label }}</span>
-          <span class="appnav__short" aria-hidden="true">{{ item.short }}</span>
+          <span class="appnav__short">{{ item.short }}</span>
         </a>
       </nav>
 

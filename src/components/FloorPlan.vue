@@ -234,7 +234,6 @@ function seatLabel(desk: Desk, b?: DeskBooking) {
         v-if="!booking && canBook"
         class="fp-desk fp-desk--free fp-desk--action"
         :disabled="busy"
-        :aria-label="`${desk.name} buchen${equipmentText(desk)}`"
         @click="emit('book', desk.id)"
       >
         <span class="fp-desk__name">

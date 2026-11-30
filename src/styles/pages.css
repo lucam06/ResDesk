@@ -307,8 +307,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.week__day--past {
-  opacity: 0.6;
+.week__day--past .daystrip__date {
+  /* Vergangen: zurückgenommene Textfarbe statt Transparenz (Kontrast bleibt ≥ 4,5:1) */
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.week__day--past .week__chip {
+  filter: saturate(0.6);
 }
 
 .week__row--mine > * {

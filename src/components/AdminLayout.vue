@@ -105,6 +105,9 @@ function swapTarget(it: Item, col: number, row: number) {
 const canDrop = (col: number, row: number) =>
   !!selected.value && (fits(selected.value, col, row) || !!swapTarget(selected.value, col, row))
 
+/** Ansage für Screenreader nach jeder Änderung (sichtbare Nutzer sehen sie ohnehin) */
+const announcement = ref('')
+
 function placeAt(col: number, row: number) {
   const it = selected.value
   if (!it) return
@@ -112,6 +115,7 @@ function placeAt(col: number, row: number) {
   if (other) {
     ;[other.col, other.row] = [it.col, it.row]
     ;[it.col, it.row] = [col, row]
+    announcement.value = `${it.name} mit ${other.name} getauscht: jetzt Spalte ${col}, Zeile ${row}.`
     return
   }
   if (!fits(it, col, row)) {
@@ -120,6 +124,7 @@ function placeAt(col: number, row: number) {
   }
   it.col = col
   it.row = row
+  announcement.value = `${it.name}: Spalte ${col}, Zeile ${row}.`
 }
 
 function select(it: Item) {
@@ -134,6 +139,7 @@ function unplace() {
   if (!selected.value) return
   selected.value.col = null
   selected.value.row = null
+  announcement.value = `${selected.value.name} aus dem Grundriss entfernt.`
 }
 
 function setSpan(delta: number) {
@@ -239,6 +245,7 @@ onUnmounted(() => {
   <div v-if="!loaded" class="skeleton skeleton--plan" />
 
   <div v-else class="editor">
+    <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
     <!-- Werkzeugleiste -->
     <div class="card editor__toolbar">
       <div class="editor__size">

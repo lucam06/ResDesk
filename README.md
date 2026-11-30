@@ -181,7 +181,8 @@ Mails werden in Tests nicht verschickt, sondern im Speicher gesammelt.
 
 Die Browser-Tests (Playwright, `test/e2e/`) starten ResDesk auf Port 4173 mit einer eigenen
 Datenbank `resdesk_e2e` und prüfen die Hauptwege: Buchen, Live-Aktualisierung, Raum per Maus und
-Tastatur, Handy-Ansicht. Die CI führt beide Testarten bei jedem Push mit einer eigenen
+Tastatur, Handy-Ansicht. Außerdem prüfen sie jede Seite hell, dunkel und auf dem Handy automatisch
+auf Barrierefreiheit (WCAG 2.1 AA mit axe). Die CI führt beide Testarten bei jedem Push mit einer eigenen
 PostgreSQL-Instanz aus.
 
 ## Datenbank ändern

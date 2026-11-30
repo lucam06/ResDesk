@@ -6,7 +6,7 @@ test('Platz im Grundriss buchen und stornieren (mit Rückgängig)', async ({ bro
   const page = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
   await openDay(page, workday(1))
 
-  await page.getByRole('button', { name: 'Platz 3 buchen' }).click()
+  await page.getByRole('button', { name: /^Platz 3 Frei.*Buchen$/  }).click()
   await expect(page.locator('.toast')).toContainText('Platz 3 gebucht')
   await expect(page.locator('.fp-desk--mine')).toContainText('Platz 3')
   await expect(page.locator('.myday')).toContainText('Platz 3')
@@ -24,7 +24,7 @@ test('Buchungen anderer erscheinen ohne Neuladen', async ({ browser }) => {
   await openDay(anna, day)
   await openDay(ben, day)
 
-  await ben.getByRole('button', { name: 'Platz 5 buchen' }).click()
+  await ben.getByRole('button', { name: /^Platz 5 Frei.*Buchen$/  }).click()
   await expect(ben.locator('.fp-desk--mine')).toContainText('Platz 5')
 
   // Anna hat nichts neu geladen – die Änderung kommt per Live-Aktualisierung
@@ -38,7 +38,7 @@ test('Benachrichtigen, wenn ein belegter Platz frei wird', async ({ browser }) =
   const anna = await pageAs(browser, 'anna@example.com', 'Anna Beispiel')
   const ben = await pageAs(browser, 'ben@example.com', 'Ben Muster')
   await openDay(anna, day)
-  await anna.getByRole('button', { name: 'Platz 2 buchen' }).click()
+  await anna.getByRole('button', { name: /^Platz 2 Frei.*Buchen$/  }).click()
   await expect(anna.locator('.fp-desk--mine')).toContainText('Platz 2')
 
   await openDay(ben, day)
@@ -50,7 +50,7 @@ test('Benachrichtigen, wenn ein belegter Platz frei wird', async ({ browser }) =
   // Anna storniert → Ben wird benachrichtigt, die (einmalige) Benachrichtigung ist verbraucht
   await anna.locator('.fp-desk--mine').getByRole('button', { name: 'Stornieren' }).click()
   await expect(ben.locator('.myday__watches')).toHaveCount(0, { timeout: 5000 })
-  await expect(ben.getByRole('button', { name: 'Platz 2 buchen' })).toBeVisible()
+  await expect(ben.getByRole('button', { name: /^Platz 2 Frei.*Buchen$/  })).toBeVisible()
 })
 
 test('Einchecken, wenn Check-in verlangt wird', async ({ browser }) => {

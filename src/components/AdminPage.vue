@@ -39,7 +39,7 @@ const SECTIONS: { id: AdminSection; label: string; short: string; icon: IconName
     >
       <AppIcon :name="s.icon" :size="16" />
       <span class="appnav__long">{{ s.label }}</span>
-      <span class="appnav__short" aria-hidden="true">{{ s.short }}</span>
+      <span class="appnav__short">{{ s.short }}</span>
     </a>
   </nav>
 

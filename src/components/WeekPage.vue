@@ -109,10 +109,11 @@ onMounted(async () => {
               scope="col"
               :class="{ 'week__day--today': d === todayIso, 'week__day--past': d < todayIso }"
             >
-              <button class="week__dayhead" :aria-label="`${formatLong(d)} auf der Buchungsseite öffnen`" @click="openDay(d)">
+              <button class="week__dayhead" @click="openDay(d)">
                 <span class="daystrip__wd">{{ weekdayShort(d) }}</span>
                 <span class="daystrip__date">{{ dayMonth(d) }}</span>
                 <span class="week__count">{{ countOn(d) }}/{{ deskCount }}</span>
+                <span class="visually-hidden">: {{ formatLong(d) }}, {{ countOn(d) }} von {{ deskCount }} Plätzen belegt – auf der Buchungsseite öffnen</span>
               </button>
             </th>
           </tr>
@@ -124,12 +125,12 @@ onMounted(async () => {
                 {{ initials(row.name) }}
               </span>
               <span class="week__name">{{ row.mine ? `${row.name} (du)` : row.name }}</span>
-              <span class="week__name--short" aria-hidden="true">{{ row.mine ? 'Du' : firstName(row.name) }}</span>
+              <span class="week__name--short">{{ row.mine ? 'Du' : firstName(row.name) }}</span>
             </th>
             <td v-for="d in days" :key="d" :class="{ 'week__day--past': d < todayIso }">
               <span v-if="row.cells.get(d)" class="week__chip" :class="{ 'week__chip--mine': row.mine }">
                 <span class="week__desk">{{ row.cells.get(d)!.desk_name }}</span>
-                <span class="week__desk--short" aria-hidden="true">
+                <span class="week__desk--short">
                   {{ row.cells.get(d)!.desk_name.replace(/^Platz\s*/, 'P') }}
                 </span>
               </span>

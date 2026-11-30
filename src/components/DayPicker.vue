@@ -143,12 +143,13 @@ function onDateInput(e: Event) {
         }"
         :title="info(d).holiday ?? (info(d).tooFar ? 'Noch nicht buchbar' : undefined)"
         :aria-current="d === day ? 'date' : undefined"
-        :aria-label="ariaLabel(d)"
         :tabindex="d === day || (!week.includes(day) && d === week[0]) ? 0 : -1"
         @click="day = d"
       >
         <span class="daystrip__wd">{{ weekdayShort(d) }}</span>
         <span class="daystrip__date">{{ dayMonth(d) }}</span>
+        <!-- Sichtbarer Text bleibt der Name (Sprachsteuerung), Details nur für Screenreader -->
+        <span class="visually-hidden">: {{ ariaLabel(d) }}</span>
         <span v-if="info(d).holiday" class="daystrip__tag" aria-hidden="true">Feiertag</span>
         <span v-else class="daystrip__meter" aria-hidden="true">
           <span
