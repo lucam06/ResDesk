@@ -1,0 +1,6 @@
+# Einheitliche Zeilenenden (LF) – verhindert Diff-Chaos zwischen Windows, macOS und Linux
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

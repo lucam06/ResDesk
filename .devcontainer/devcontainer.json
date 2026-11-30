@@ -1,0 +1,55 @@
+{
+  // ResDesk – gemeinsame Entwicklungsumgebung
+  // Funktioniert lokal (VS Code + Dev Containers, JetBrains) und in GitHub Codespaces.
+  "name": "ResDesk",
+
+  // Node.js 26 (LTS) + TypeScript auf Debian Trixie.
+  // "5-" pinnt die Major-Version des Image-Templates, damit Updates nicht unerwartet brechen.
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie",
+
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // Claude-Code-CLI im Container (optional nutzbar, stört niemanden)
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  // Einheitliche Zeitzone, damit Buchungsdaten bei allen gleich berechnet werden.
+  "containerEnv": {
+    "TZ": "Europe/Berlin",
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude"
+  },
+
+  // Claude-Login und -Einstellungen überstehen Container-Rebuilds (Docker-Volume pro Container).
+  "mounts": [
+    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume"
+  ],
+
+  // Vite-Dev-Server (Frontend)
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Frontend (Vite)", "onAutoForward": "openBrowser" }
+  },
+
+  // Abhängigkeiten installieren, sobald ein package.json existiert.
+  "postCreateCommand": "if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "Vue.volar",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "editorconfig.editorconfig",
+        "github.vscode-github-actions"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "files.eol": "\n"
+      }
+    }
+  },
+
+  "remoteUser": "node"
+}
