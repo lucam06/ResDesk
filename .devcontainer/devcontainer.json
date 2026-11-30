@@ -3,9 +3,12 @@
   // Funktioniert lokal (VS Code + Dev Containers, JetBrains) und in GitHub Codespaces.
   "name": "ResDesk",
 
-  // Node.js 26 (LTS) + TypeScript auf Debian Trixie.
-  // "5-" pinnt die Major-Version des Image-Templates, damit Updates nicht unerwartet brechen.
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie",
+  // Startet per Docker Compose: Entwicklungs-Container (Node.js 26 + TypeScript),
+  // PostgreSQL und Mailpit (Mail-Testpostfach). Siehe compose.yaml in diesem Ordner.
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/ResDesk",
+  "shutdownAction": "stopCompose",
 
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {},
@@ -24,14 +27,15 @@
     "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume"
   ],
 
-  // Vite-Dev-Server (Frontend)
-  "forwardPorts": [5173],
+  "forwardPorts": [5173, 3000, "mailpit:8025"],
   "portsAttributes": {
-    "5173": { "label": "Frontend (Vite)", "onAutoForward": "openBrowser" }
+    "5173": { "label": "ResDesk (Vite)", "onAutoForward": "openBrowser" },
+    "3000": { "label": "API", "onAutoForward": "silent" },
+    "mailpit:8025": { "label": "Mailpit (Login-Codes)" }
   },
 
-  // Abhängigkeiten installieren, sobald ein package.json existiert.
-  "postCreateCommand": "if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; fi",
+  // Docker legt das Claude-Volume als root an – dem Container-User übergeben, sonst scheitert der Login.
+  "postCreateCommand": "sudo chown -R node:node /home/node/.claude && npm ci",
 
   "customizations": {
     "vscode": {

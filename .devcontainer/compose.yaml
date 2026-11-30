@@ -1,0 +1,43 @@
+# ResDesk – Entwicklungsumgebung
+# Wird vom DevContainer automatisch gestartet: Entwicklungs-Container + Datenbank + Mail-Testpostfach.
+
+services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/typescript-node:5-26-trixie
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/ResDesk:cached
+    environment:
+      TZ: Europe/Berlin
+      DATABASE_URL: postgres://resdesk:resdesk@db:5432/resdesk
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      MAIL_FROM: ResDesk <resdesk@localhost>
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: resdesk
+      POSTGRES_USER: resdesk
+      POSTGRES_PASSWORD: resdesk
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U resdesk -d resdesk']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Fängt alle Mails ab (Login-Codes): Weboberfläche auf Port 8025
+  mailpit:
+    image: axllent/mailpit:v1
+    restart: unless-stopped
+
+volumes:
+  pgdata-dev:
