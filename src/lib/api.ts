@@ -34,6 +34,12 @@ export function onUnauthorized(handler: () => void) {
   unauthorizedHandler = handler
 }
 
+/** Fehler einheitlich behandeln: abgelaufene Sitzung → Login, sonst Meldung anzeigen. */
+export function handleApiError(err: unknown) {
+  if (err instanceof ApiError && err.status === 401) unauthorizedHandler()
+  else showToast(err instanceof ApiError ? err.message : 'Server nicht erreichbar.', 'error')
+}
+
 /** Wie api(), zeigt Fehler aber als Meldung an und liefert dann undefined. */
 export async function tryApi<T = unknown>(
   method: Method,
@@ -43,8 +49,7 @@ export async function tryApi<T = unknown>(
   try {
     return await api<T>(method, path, body)
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) unauthorizedHandler()
-    else showToast(err instanceof ApiError ? err.message : 'Server nicht erreichbar.', 'error')
+    handleApiError(err)
     return undefined
   }
 }

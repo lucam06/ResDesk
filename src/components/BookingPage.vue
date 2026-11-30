@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { api, ApiError } from '../lib/api'
+import { api, handleApiError } from '../lib/api'
 import { firstWorkday, hhmm, isWeekend, shiftWorkday, timeOf, today, workweek } from '../lib/dates'
 import { selectedDay } from '../lib/state'
 import { showToast } from '../lib/toast'
@@ -21,7 +21,6 @@ import MyDay from './MyDay.vue'
 import RoomSchedule from './RoomSchedule.vue'
 
 const props = defineProps<{ member: Member }>()
-const emit = defineEmits<{ unauthorized: [] }>()
 
 const day = selectedDay
 const desks = ref<Desk[]>([])
@@ -47,13 +46,12 @@ const tabs = computed(() => [
   ...rooms.value.map((r) => ({ id: r.id, label: r.name, icon: 'room' as const })),
 ])
 
-/** Führt eine API-Aktion aus. Fehler → Meldung; abgelaufene Sitzung → zurück zum Login. */
+/** Führt eine API-Aktion aus; Fehler werden einheitlich behandelt (siehe handleApiError). */
 async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
   try {
     return await action()
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) emit('unauthorized')
-    else showToast(err instanceof ApiError ? err.message : 'Server nicht erreichbar.', 'error')
+    handleApiError(err)
     return undefined
   }
 }

@@ -50,7 +50,7 @@ onMounted(loadMe)
         @update:member="member = $event"
       />
       <AdminPage v-else-if="view === 'admin' && member.is_admin" :member="member" />
-      <BookingPage v-else :member="member" @unauthorized="sessionExpired" />
+      <BookingPage v-else :member="member" />
     </template>
   </main>
   <ToastHost />

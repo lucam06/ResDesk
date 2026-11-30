@@ -15,6 +15,7 @@ import {
 } from '../lib/dates'
 import { navigate } from '../lib/router'
 import { selectedDay } from '../lib/state'
+import { firstName, initials } from '../lib/text'
 import type { Desk, Presence } from '../types'
 import AppIcon from './AppIcon.vue'
 
@@ -115,10 +116,10 @@ onMounted(async () => {
           <tr v-for="row in rows" :key="row.name" :class="{ 'week__row--mine': row.mine }">
             <th scope="row" class="week__person">
               <span class="avatar avatar--sm" :class="{ 'avatar--primary': row.mine }">
-                {{ row.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() }}
+                {{ initials(row.name) }}
               </span>
               <span class="week__name">{{ row.mine ? `${row.name} (du)` : row.name }}</span>
-              <span class="week__name--short" aria-hidden="true">{{ row.mine ? 'Du' : row.name.split(/\s+/)[0] }}</span>
+              <span class="week__name--short" aria-hidden="true">{{ row.mine ? 'Du' : firstName(row.name) }}</span>
             </th>
             <td v-for="d in days" :key="d" :class="{ 'week__day--past': d < todayIso }">
               <span v-if="row.cells.get(d)" class="week__chip" :class="{ 'week__chip--mine': row.mine }">

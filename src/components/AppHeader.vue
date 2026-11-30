@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { href, view, type View } from '../lib/router'
 import type { IconName } from '../lib/icons'
+import { initials } from '../lib/text'
 import type { Member } from '../types'
 import AppIcon from './AppIcon.vue'
 
@@ -23,15 +24,7 @@ const nav = computed(() => {
 const open = ref(false)
 const root = ref<HTMLElement>()
 
-const initials = computed(() =>
-  (props.member?.display_name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase(),
-)
+const memberInitials = computed(() => initials(props.member?.display_name ?? ''))
 
 function onPointerDown(e: PointerEvent) {
   if (!root.value?.contains(e.target as Node)) open.value = false
@@ -85,7 +78,7 @@ onUnmounted(() => {
           aria-haspopup="menu"
           @click="open = !open"
         >
-          <span class="avatar avatar--primary">{{ initials }}</span>
+          <span class="avatar avatar--primary">{{ memberInitials }}</span>
           <span class="usermenu__name">{{ member.display_name }}</span>
           <AppIcon name="chevron-down" :size="16" />
         </button>

@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { timeOf, today } from '../lib/dates'
 import { floorBox, rowTemplate, usedRows } from '../lib/floorplan'
+import { firstName, initials } from '../lib/text'
 import type { Desk, DeskBooking, FloorLayout, Room, RoomBooking } from '../types'
 import AppIcon from './AppIcon.vue'
 
@@ -78,18 +79,6 @@ function roomStatus(room: Room) {
   if (props.isPast) return list.length ? `${list.length} Buchung${list.length > 1 ? 'en' : ''}` : 'Keine Buchungen'
   if (!list.length) return 'Ganzer Tag frei'
   return `${list.length} Buchung${list.length > 1 ? 'en' : ''}`
-}
-
-const firstName = (name: string) => name.split(/\s+/)[0]
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
 }
 
 function seatLabel(name: string, b?: DeskBooking) {
