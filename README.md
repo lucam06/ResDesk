@@ -36,7 +36,7 @@ src/                     Frontend (Vue)
   components/            Seiten (BookingPage, MyBookingsPage, WeekPage, SettingsPage,
                          AdminPage …) und Bausteine (FloorPlan, RoomSchedule, DayPicker …)
   lib/                   API-Client, Routing, Datums- und Grundriss-Hilfen, Meldungen, Icons
-  style.css              Design-Tokens (Farben, Abstände, Schrift) und alle Styles
+  styles/                Design-Tokens und Styles, nach Bereichen aufgeteilt (index.css: Reihenfolge)
   config.ts              Buchungszeiten des Raums
 public/                  Favicon, App-Icons, Web-App-Manifest
 server/                  Backend (wird von Node.js direkt als TypeScript ausgeführt)
