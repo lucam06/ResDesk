@@ -35,6 +35,19 @@ const { app } = await import('../../server/app.ts')
 const { sql } = await import('../../server/db.ts')
 const { migrate } = await import('../../server/migrate.ts')
 const { outbox } = await import('../../server/mail.ts')
+
+// Sicherung: Hat eine Testdatei ein Server-Modul *vor* diesem Helfer importiert, wäre die
+// Verbindung schon mit der normalen DATABASE_URL aufgebaut – dann sofort abbrechen, bevor
+// irgendetwas geleert wird. (Server-Module in Tests daher nur nach diesem Helfer laden.)
+const [{ db }] = await sql`select current_database() as db`
+if (db !== 'resdesk_test') {
+  await sql.end()
+  throw new Error(
+    `Tests sind mit der Datenbank "${db}" statt "resdesk_test" verbunden – abgebrochen. ` +
+      'Server-Module erst nach test/api/helpers.ts importieren.',
+  )
+}
+
 await migrate()
 
 export { app, outbox, sql }
