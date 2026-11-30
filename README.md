@@ -33,18 +33,21 @@ Die Regeln (keine Doppelbuchung, keine Überschneidung im Raum, Viertelstundenra
 
 ```
 src/                     Frontend (Vue)
-  components/            AppHeader, LoginForm, BookingPage, DayPicker, MyDay, DeskGrid,
-                         RoomSchedule (Zeitleiste), ToastHost, AppIcon
-  lib/                   API-Client, Datumsfunktionen, Meldungen (toast), Icons
+  components/            Seiten (BookingPage, MyBookingsPage, WeekPage, SettingsPage,
+                         AdminPage …) und Bausteine (FloorPlan, RoomSchedule, DayPicker …)
+  lib/                   API-Client, Routing, Datums- und Grundriss-Hilfen, Meldungen, Icons
   style.css              Design-Tokens (Farben, Abstände, Schrift) und alle Styles
   config.ts              Buchungszeiten des Raums
 public/                  Favicon, App-Icons, Web-App-Manifest
 server/                  Backend (wird von Node.js direkt als TypeScript ausgeführt)
-  index.ts               Einstieg: Migrationen, API, Auslieferung des Frontends
-  auth.ts                Login per Code, Sitzungen
-  bookings.ts            Buchungs-API
+  index.ts               Einstieg: Migrationen, Aufräumjob, Serverstart
+  app.ts                 Die HTTP-App mit allen Routen (auch für Tests)
+  auth.ts                Login per Code oder Passwort, Sitzungen
+  bookings.ts, series.ts Buchungen und regelmäßige Buchungen
+  me.ts, admin.ts        Profil/Kalenderexport und Verwaltung
   cli.ts                 Mitglieder verwalten
 db/migrations/           SQL-Schema, wird beim Start automatisch eingespielt
+test/                    API-Tests (gegen eine Test-Datenbank) und Unit-Tests
 compose.yaml             Betrieb: App + Datenbank
 .devcontainer/           Entwicklung: Dev-Container + Datenbank + Mail-Testpostfach
 ```
@@ -114,6 +117,17 @@ Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über 
   Für den echten Betrieb einen SMTP-Zugang eintragen (z. B. vom Firmen-Mailserver).
 - **Backup:** `docker compose exec db pg_dump -U resdesk resdesk > backup.sql`
 - **Update:** `git pull && docker compose up -d --build`
+
+## Tests
+
+```bash
+npm test
+```
+
+Die API-Tests laufen gegen eine eigene Datenbank `resdesk_test` auf demselben PostgreSQL-Server wie
+`DATABASE_URL`. Sie wird bei jedem Lauf neu angelegt; die Entwicklungsdatenbank bleibt unberührt.
+Mails werden in Tests nicht verschickt, sondern im Speicher gesammelt. Die CI führt die Tests bei
+jedem Push mit einer eigenen PostgreSQL-Instanz aus.
 
 ## Datenbank ändern
 
