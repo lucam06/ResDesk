@@ -4,101 +4,125 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 
 - **8 Arbeitsplätze**, ganztägig buchbar (eine Buchung pro Person und Tag)
 - **Silent Room**, im Viertelstundenraster buchbar (07:00–19:00, einstellbar in `src/config.ts`)
-- Login per Einmal-Code an die Firmen-E-Mail, nur für freigeschaltete Personen
+- Login per 8-stelligem Einmal-Code an die Firmen-E-Mail, nur für freigeschaltete Personen.
+  Optional kann jede Person unter *Einstellungen* ein Passwort festlegen und sich damit anmelden
+  (scrypt-Hash, nach 5 Fehlversuchen 15 Minuten gesperrt; Admins können Passwörter zurücksetzen)
+- Buchungen werden nach 30 Tagen automatisch gelöscht
 
-**Technik:** Vue 3 + TypeScript + Vite (statische Seite) · Supabase (Postgres, Auth) als Backend.
-Alle Regeln (keine Doppelbuchung, nur eigene Buchungen stornieren, keine Buchung in der
-Vergangenheit) setzt die Datenbank durch, nicht nur die Oberfläche.
+**Funktionen**
+
+- **Grundriss** der Abteilung: freien Tisch anklicken und gebucht
+- **Wochenleiste** mit Belegung je Tag, **„Dein Tag“** mit den eigenen Buchungen
+- **Silent Room als Zeitleiste**: Zeitraum ziehen bzw. Start und Ende antippen
+- **Meine Buchungen**: alle kommenden Buchungen, Export in den Kalender (.ics)
+- **Platz regelmäßig buchen**, z. B. jeden Dienstag für 8 Wochen (belegte Tage werden übersprungen).
+  Serien lassen sich später bearbeiten oder mit einem Klick komplett beenden
+- **Wochenübersicht**: wer ist wann im Büro
+- **Lieblingsplatz** mit Ein-Klick-Buchung, optional **Bestätigung per E-Mail** mit Kalenderdatei
+- **Verwaltung im Browser** für Admins: Mitglieder, Plätze & Räume und ein **Grundriss-Editor**
+  (Plätze/Räume per Klick oder Ziehen anordnen, Stuhlseite, Rastergröße)
+- Funktioniert am Handy und lässt sich dort wie eine App installieren
+
+**Technik:** Vue 3 + Vite (Frontend) · Node.js 26 + Hono (Backend, TypeScript) · PostgreSQL 18 ·
+alles in Docker Compose.
+
+Die Regeln (keine Doppelbuchung, keine Überschneidung im Raum, Viertelstundenraster) setzt die
+**Datenbank** durch. Selbst bei zwei gleichzeitigen Klicks kann nichts doppelt vergeben werden.
 
 ## Projektstruktur
 
 ```
-src/
-  App.vue                  Login oder Buchungsseite
-  components/
-    LoginForm.vue          E-Mail → Code → angemeldet
-    BookingPage.vue        Datumsauswahl, lädt und speichert Buchungen
-    DeskGrid.vue           Kacheln der Arbeitsplätze
-    RoomSchedule.vue       Viertelstundenraster für Räume
-  lib/                     Supabase-Client, Datumsfunktionen, Fehlermeldungen
-  config.ts                Buchungszeiten des Raums
-supabase/
-  schema.sql               Tabellen, Regeln, Row Level Security
-  seed.sql                 Plätze, Raum, Mitglieder
-  cleanup.sql              Optional: alte Buchungen nach 30 Tagen löschen
+src/                     Frontend (Vue)
+  components/            AppHeader, LoginForm, BookingPage, DayPicker, MyDay, DeskGrid,
+                         RoomSchedule (Zeitleiste), ToastHost, AppIcon
+  lib/                   API-Client, Datumsfunktionen, Meldungen (toast), Icons
+  style.css              Design-Tokens (Farben, Abstände, Schrift) und alle Styles
+  config.ts              Buchungszeiten des Raums
+public/                  Favicon, App-Icons, Web-App-Manifest
+server/                  Backend (wird von Node.js direkt als TypeScript ausgeführt)
+  index.ts               Einstieg: Migrationen, API, Auslieferung des Frontends
+  auth.ts                Login per Code, Sitzungen
+  bookings.ts            Buchungs-API
+  cli.ts                 Mitglieder verwalten
+db/migrations/           SQL-Schema, wird beim Start automatisch eingespielt
+compose.yaml             Betrieb: App + Datenbank
+.devcontainer/           Entwicklung: Dev-Container + Datenbank + Mail-Testpostfach
 ```
 
-## Supabase einrichten (einmalig)
+## Entwickeln
 
-1. Auf [supabase.com](https://supabase.com) ein Projekt anlegen, **Region: Frankfurt (eu-central-1)**.
-2. **SQL Editor:** erst `supabase/schema.sql`, dann `supabase/seed.sql` ausführen.
-   Vorher in `seed.sql` die echten Mitglieder eintragen.
-3. **Authentication → Sign In / Providers:**
-   - „Allow new users to sign up“ **ausschalten**
-   - Unter „Email“ die OTP-Gültigkeit nach Bedarf setzen (z. B. 600 s)
-4. **Authentication → Emails → Templates → „Magic Link“:** Den Text so ändern, dass er den Code
-   enthält, z. B. `Dein ResDesk-Code: {{ .Token }}`
-5. **Authentication → Emails → SMTP Settings:** Einen eigenen SMTP-Server eintragen.
-   Der eingebaute Mailversand von Supabase schickt nur an Mitglieder des Supabase-Teams und ist stark
-   begrenzt.
-6. **Authentication → Users → „Invite user“:** Jede Person aus `members` einladen.
-7. Optional: **Integrations → Cron** aktivieren und `supabase/cleanup.sql` ausführen.
+Entwickelt wird im **DevContainer**. Er startet automatisch drei Container: die
+Entwicklungsumgebung, **PostgreSQL** und **Mailpit** (fängt alle Mails ab). Lokal muss man außer
+Docker und VS Code nichts installieren.
 
-**Person hinzufügen:** Zeile in `members` anlegen (E-Mail kleingeschrieben) und unter
-Authentication → Users einladen. **Person entfernen:** Zeile in `members` löschen und den Nutzer
-löschen.
+**Öffnen**
 
-## Lokal starten
+- **VS Code:** Repo öffnen → „Reopen in Container“ (Erweiterung *Dev Containers* nötig)
+- **GitHub Codespaces:** Code → Codespaces → Create codespace
+- **JetBrains:** Remote Development → Dev Containers
+
+> **Windows:** Repo innerhalb von WSL2 klonen, nicht unter `C:\`. Das ist deutlich schneller.
+> **Podman:** In VS Code `dev.containers.dockerPath` auf `podman` setzen.
+
+**Starten** (im Terminal des Containers)
 
 ```bash
-cp .env.example .env.local   # Supabase-URL und Publishable Key eintragen
-npm run dev                  # http://localhost:5173
+npm run member add vorname.nachname@firma.de "Vorname Nachname"   # sich selbst freischalten
+npm run dev                                                       # Backend + Frontend
 ```
 
-`npm run build` prüft die Typen und erzeugt die fertige Seite in `dist/`.
+| Adresse | Was |
+|---|---|
+| http://localhost:5173 | ResDesk |
+| http://localhost:8025 | Mailpit: hier landen die Login-Codes |
 
-## Hosting
+Die Entwicklungsdatenbank liegt in einem Docker-Volume und bleibt bei Neustarts erhalten.
 
-Die App ist eine reine statische Seite (`dist/`) und läuft auf jedem Static Hosting.
+## Mitglieder verwalten
 
-- **GitHub Pages:** Der Workflow `.github/workflows/deploy-pages.yml` ist vorbereitet und wird
-  manuell gestartet. Bei einem **privaten Repo** setzt Pages GitHub Pro, Team oder Enterprise voraus.
-  Die Seite selbst ist trotzdem öffentlich erreichbar; die Daten schützt der Login.
-- **Alternative für private Repos ohne Abo:** Cloudflare Pages, Netlify oder Vercel
-  (Build-Befehl `npm run build`, Ausgabeordner `dist`).
+```bash
+npm run member list
+npm run member add vorname.nachname@firma.de "Vorname Nachname"
+npm run member remove vorname.nachname@firma.de   # löscht auch Buchungen und Sitzungen
+npm run member admin vorname.nachname@firma.de    # Admin-Rechte geben (… off: entziehen)
+```
 
-Bei jedem Push prüft `.github/workflows/ci.yml`, ob das Projekt baut.
+Wer Admin ist, kann Mitglieder, Plätze und Räume danach auch im Browser unter **Admin** verwalten.
+Das erste Admin-Konto muss per Kommandozeile gesetzt werden.
 
-## Entwicklungsumgebung
+Auf dem Server: `docker compose exec app node server/cli.ts list` (usw.).
 
-Entwickelt wird in einem **DevContainer**. Alle Werkzeuge (Node.js, TypeScript, GitHub CLI,
-Editor-Erweiterungen) laufen im Container, lokal muss man nichts davon installieren.
+## Betrieb auf einem Server
 
-### Option 1: GitHub Codespaces (ohne lokale Installation)
+Voraussetzung: ein Rechner mit Docker, z. B. ein interner Server oder eine VM.
 
-Im GitHub-Repo auf **Code → Codespaces → Create codespace** klicken. Die Umgebung startet im
-Browser oder in VS Code.
+```bash
+git clone https://github.com/lucam06/ResDesk.git && cd ResDesk
+cp .env.example .env        # Passwort, SMTP-Zugang usw. eintragen
+docker compose up -d --build
+docker compose exec app node server/cli.ts add vorname.nachname@firma.de "Vorname Nachname"
+```
 
-### Option 2: Lokal mit VS Code
+Die Datenbank startet automatisch mit, die App wartet, bis sie bereit ist. Das Schema wird beim
+Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über `APP_PORT`).
 
-Voraussetzungen:
+**Wichtig:**
 
-- [VS Code](https://code.visualstudio.com/) mit der Erweiterung **Dev Containers**
-  (`ms-vscode-remote.remote-containers`)
-- Docker Desktop (Windows/macOS) oder Docker Engine / Podman (Linux)
+- **HTTPS:** Davor gehört ein Reverse Proxy mit Zertifikat (z. B. Caddy, Traefik oder der
+  vorhandene Firmen-Proxy). Ohne HTTPS muss `COOKIE_SECURE=false` gesetzt werden, aber nur für Tests.
+- **Mailversand:** Ohne `SMTP_HOST` stehen die Login-Codes nur im Log (`docker compose logs app`).
+  Für den echten Betrieb einen SMTP-Zugang eintragen (z. B. vom Firmen-Mailserver).
+- **Backup:** `docker compose exec db pg_dump -U resdesk resdesk > backup.sql`
+- **Update:** `git pull && docker compose up -d --build`
 
-Danach das Repo klonen, in VS Code öffnen und **„Reopen in Container“** wählen.
+## Datenbank ändern
 
-> **Windows-Tipp:** Das Repo innerhalb von WSL2 klonen (nicht unter `C:\`). Das ist deutlich schneller.
->
-> **Podman:** In den VS-Code-Einstellungen `dev.containers.dockerPath` auf `podman` setzen.
-
-### Option 3: JetBrains (WebStorm, IntelliJ)
-
-Über **Remote Development → Dev Containers** das Repo öffnen. Die Konfiguration wird automatisch erkannt.
+Neue Datei in `db/migrations/` anlegen, z. B. `003_neuer_platz.sql`. Sie wird beim nächsten Start
+genau einmal ausgeführt. Bereits ausgeführte Migrationen nicht mehr ändern.
 
 ## Konventionen
 
 - Zeilenenden sind immer LF (`.gitattributes`, `.editorconfig`).
 - Code wird beim Speichern mit Prettier formatiert.
-- Zeitzone im Container: `Europe/Berlin`
+- `npm run build` prüft die Typen von Frontend und Backend. Die CI auf GitHub prüft außerdem, ob das
+  Docker-Image baut.
