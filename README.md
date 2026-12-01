@@ -372,7 +372,7 @@ höchstens 5 Code-Mails pro Adresse und Stunde). Update: `git pull && docker com
 
 ```bash
 npm test                              # API- und Unit-Tests
-npx playwright install chromium       # einmalig: Browser für die Browser-Tests
+npx playwright install chromium       # nur außerhalb des Dev-Containers nötig (dort automatisch erledigt)
 npm run test:e2e                      # Browser-Tests (baut die App und startet einen eigenen Server)
 npm run screenshots                   # Screenshots für die README neu erzeugen
 ```

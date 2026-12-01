@@ -111,7 +111,7 @@ function renderHtml(c: MailContent, button: { label: string; url: string } | nul
     )
   }
 
-  if (c.note) blocks.push(p(escapeHtml(c.note), `margin:16px 0 0;font-size:14px;color:${COLORS.muted};`))
+  if (c.note) blocks.push(p(escapeHtml(c.note), `margin:24px 0 0;font-size:14px;color:${COLORS.muted};`))
 
   const preheader = escapeHtml(c.paragraphs?.[0] ?? c.title)
   const footerLink = link ? ` · <a href="${escapeHtml(link)}" style="color:${COLORS.muted};">${escapeHtml(link.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>` : ''
