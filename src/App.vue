@@ -1,32 +1,64 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import type { Session } from '@supabase/supabase-js'
-import { supabase } from './lib/supabase'
-import LoginForm from './components/LoginForm.vue'
+import { onMounted, ref, watch } from 'vue'
+import { api, onUnauthorized } from './lib/api'
+import { connectLive, disconnectLive } from './lib/live'
+import { navigate, view } from './lib/router'
+import { showToast } from './lib/toast'
+import type { Member } from './types'
+import AdminPage from './components/AdminPage.vue'
+import AppHeader from './components/AppHeader.vue'
 import BookingPage from './components/BookingPage.vue'
+import LoginForm from './components/LoginForm.vue'
+import MyBookingsPage from './components/MyBookingsPage.vue'
+import SettingsPage from './components/SettingsPage.vue'
+import ToastHost from './components/ToastHost.vue'
+import WeekPage from './components/WeekPage.vue'
 
-const session = ref<Session | null>(null)
+const member = ref<Member | null>(null)
 const ready = ref(false)
 
-const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => {
-  session.value = s
-})
-
-onMounted(async () => {
-  const { data } = await supabase.auth.getSession()
-  session.value = data.session
+async function loadMe() {
+  member.value = await api<Member>('GET', '/auth/me').catch(() => null)
   ready.value = true
-})
+}
 
-onUnmounted(() => listener.subscription.unsubscribe())
+async function logout() {
+  await api('POST', '/auth/logout').catch(() => {})
+  member.value = null
+  navigate('buchen')
+}
+
+function sessionExpired() {
+  if (!member.value) return
+  member.value = null
+  showToast('Deine Sitzung ist abgelaufen. Bitte melde dich neu an.', 'info')
+}
+
+// Live-Aktualisierung nur für Angemeldete (Verbindung pro Sitzung)
+watch(
+  () => member.value?.email,
+  (email) => (email ? connectLive() : disconnectLive()),
+)
+
+onUnauthorized(sessionExpired)
+onMounted(loadMe)
 </script>
 
 <template>
+  <AppHeader :member="member" @logout="logout" />
   <main class="container">
-    <h1 class="logo">ResDesk</h1>
     <template v-if="ready">
-      <BookingPage v-if="session" :session="session" />
-      <LoginForm v-else />
+      <LoginForm v-if="!member" @logged-in="loadMe" />
+      <MyBookingsPage v-else-if="view === 'meine'" :member="member" />
+      <WeekPage v-else-if="view === 'woche'" />
+      <SettingsPage
+        v-else-if="view === 'einstellungen'"
+        :member="member"
+        @update:member="member = $event"
+      />
+      <AdminPage v-else-if="view === 'admin' && member.is_admin" :member="member" />
+      <BookingPage v-else :member="member" />
     </template>
   </main>
+  <ToastHost />
 </template>

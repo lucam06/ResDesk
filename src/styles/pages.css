@@ -1,0 +1,477 @@
+/* Seiten: Meine Buchungen, Serien, Wochenübersicht, Einstellungen */
+
+/* Seiten */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-2) 0 var(--space-5);
+}
+
+.page-head h1 {
+  margin-bottom: var(--space-1);
+}
+
+.page-grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .page-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .page-grid--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inline-form input:not([type='checkbox']) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.inline-form .input--id {
+  flex: 0 1 120px;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+/* Meine Buchungen */
+.daygroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.daygroup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.daygroup__head h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+
+@media (min-width: 900px) {
+  .series {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+.series__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.series__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  background: var(--surface);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.series__item--editing {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.series__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.series__actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.series__form {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.series__list:empty + .series__form {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.series__formtitle {
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.series__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.series__buttons .btn {
+  flex: 1;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.chip-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.chip-btn:hover {
+  color: var(--text);
+}
+
+.chip-btn[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--link);
+}
+
+.chip--neutral {
+  gap: 3px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.toggle-group {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-1);
+}
+
+.toggle {
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.toggle[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Wochenübersicht */
+.week {
+  padding: 0;
+  overflow: hidden;
+}
+
+.week__scroll,
+.table-scroll {
+  overflow-x: auto;
+}
+
+.week__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.week__table th,
+.week__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.week__table thead th {
+  background: var(--surface-2);
+  padding: var(--space-1);
+}
+
+.week__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.week__person {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 170px;
+  background: var(--surface);
+  text-align: left !important;
+  font-weight: 550;
+}
+
+.week__table th.week__person {
+  display: table-cell;
+}
+
+.week__table tbody .week__person {
+  white-space: nowrap;
+}
+
+.week__table tbody .week__person > * {
+  vertical-align: middle;
+}
+
+.week__table tbody .week__person .avatar {
+  margin-right: var(--space-2);
+}
+
+.week__table thead .week__person {
+  background: var(--surface-2);
+  padding-left: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.week__dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 72px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.week__dayhead:hover {
+  background: var(--surface-3);
+}
+
+.week__day--today .daystrip__date {
+  color: var(--link);
+}
+
+.week__count {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week__day--past .daystrip__date {
+  /* Vergangen: zurückgenommene Textfarbe statt Transparenz (Kontrast bleibt ≥ 4,5:1) */
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.week__day--past .week__chip {
+  filter: saturate(0.6);
+}
+
+.week__row--mine > * {
+  background: var(--primary-soft);
+}
+
+.week__chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.week__chip--mine {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.week__empty {
+  color: var(--border-strong);
+}
+
+.week__none {
+  padding: var(--space-5);
+  text-align: center;
+}
+
+/* Einstellungen */
+.settings {
+  max-width: 640px;
+}
+
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch__track {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: background-color 0.2s;
+}
+
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s var(--ease);
+}
+
+.switch input:checked + .switch__track {
+  background: var(--primary);
+}
+
+.switch input:checked + .switch__track::after {
+  transform: translateX(18px);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.switch__hint {
+  display: block;
+}
+
+/* Kalender-Abo */
+.copy-field {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.copy-field input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+}
+
+.feed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Text-Knöpfe schmaler, damit alle drei in eine Reihe passen; „Abo beenden“ abgesetzt rechts */
+.feed-actions .btn--ghost {
+  padding-inline: var(--space-2);
+}
+
+.feed-actions .btn--danger {
+  margin-left: auto;
+}
+
+.feed-help {
+  font-size: var(--text-sm);
+}
+
+.feed-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.feed-help ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-left: var(--space-4);
+  list-style: disc;
+  color: var(--muted);
+}
+
+/* Benachrichtigungen (Meine Buchungen) */
+.watch-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.watch-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+/* Ohne bestehende Serien keine Trennlinie über dem Formular */
+.section-title + .series__form {
+  padding-top: 0;
+  border-top: 0;
+}

@@ -1,0 +1,232 @@
+/* Raum-Zeitleiste und Auswahlleiste */
+
+/* Raum: Zeitleiste */
+.timeline {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  padding: var(--space-2) 0;
+}
+
+.timeline__hours {
+  position: relative;
+}
+
+.timeline__hours > span {
+  position: absolute;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline__track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  user-select: none;
+}
+
+.tslot {
+  height: var(--slot-h);
+  flex: none;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
+  cursor: default;
+}
+
+.tslot--hour {
+  border-top: 1px solid var(--border);
+}
+
+.tslot:first-child {
+  border-top: 0;
+}
+
+.tslot--free {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tslot--free:hover {
+    background: var(--success-soft);
+  }
+}
+
+.tslot:focus-visible {
+  outline-offset: -2px;
+  position: relative;
+  z-index: 5;
+}
+
+.timeline__past {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--surface-3) 70%, transparent) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+.timeline__selection {
+  position: absolute;
+  z-index: 2;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  align-items: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  border: 2px dashed var(--primary);
+  color: var(--link);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--slot-h) - 4px);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.booking {
+  position: absolute;
+  z-index: 3;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--booked);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--muted);
+  color: var(--booked-text);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  overflow: hidden;
+  animation: pop-in 0.2s var(--ease);
+}
+
+.booking--mine {
+  background: var(--primary);
+  border-color: var(--primary);
+  border-left-color: color-mix(in srgb, var(--on-primary) 60%, var(--primary));
+  color: var(--on-primary);
+}
+
+.booking__text {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+
+.booking--short {
+  padding-top: 0;
+  padding-bottom: 0;
+  align-items: center;
+}
+
+.booking--short .booking__text {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.booking__cancel {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
+  border-radius: var(--radius-full);
+  color: inherit;
+  opacity: 0.85;
+}
+
+.booking__cancel:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.booking--short .booking__cancel {
+  width: 18px;
+  height: 18px;
+  margin-block: -2px;
+}
+
+.timeline__now {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--danger);
+  pointer-events: none;
+}
+
+.timeline__now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+}
+
+/* Auswahl-Leiste: bleibt beim Scrollen unten sichtbar */
+.selection-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--primary-border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.selection-bar__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.selection-bar__text > .icon {
+  color: var(--link);
+}
+
+.selection-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.selection-bar__warning {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--warning);
+}

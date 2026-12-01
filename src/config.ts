@@ -4,3 +4,4 @@ export const ROOM_DAY_END = 19 * 60
 
 /** Raster für Raumbuchungen in Minuten. Muss zur DB-Regel (900 s) passen. */
 export const SLOT_MINUTES = 15
+

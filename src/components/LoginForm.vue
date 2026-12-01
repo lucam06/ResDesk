@@ -1,69 +1,213 @@
 <script setup lang="ts">
-// Login per Einmal-Code statt Magic Link: Microsoft Defender "Safe Links" ruft
-// Links in Firmenmails vorab auf und entwertet sie dadurch. Ein Code ist davon nicht betroffen
-// und funktioniert auch, wenn man die Mail auf einem anderen Gerät liest.
-import { ref } from 'vue'
-import { supabase } from '../lib/supabase'
+// Anmeldung: per Einmal-Code an die E-Mail (Standard) oder – falls festgelegt – per Passwort.
+import { nextTick, ref, watch } from 'vue'
+import { api, ApiError } from '../lib/api'
+import AppIcon from './AppIcon.vue'
 
+const emit = defineEmits<{ 'logged-in': [] }>()
+
+type Method = 'code' | 'password'
+const METHOD_KEY = 'resdesk_login_method' // zuletzt gewählte Methode merken
+
+const method = ref<Method>(localStorage.getItem(METHOD_KEY) === 'password' ? 'password' : 'code')
 const email = ref('')
 const code = ref('')
+const password = ref('')
+const showPassword = ref(false)
 const step = ref<'email' | 'code'>('email')
 const busy = ref(false)
 const error = ref('')
+const codeInput = ref<HTMLInputElement>()
+const emailInput = ref<HTMLInputElement>()
 
-async function sendCode() {
+watch(method, (m) => {
+  localStorage.setItem(METHOD_KEY, m)
+  error.value = ''
+  step.value = 'email'
+})
+
+async function attempt(action: () => Promise<void>) {
   busy.value = true
   error.value = ''
-  const { error: err } = await supabase.auth.signInWithOtp({
-    email: email.value.trim().toLowerCase(),
-    options: { shouldCreateUser: false },
-  })
-  busy.value = false
-  if (err) {
-    error.value = 'Code konnte nicht gesendet werden. Bist du für ResDesk freigeschaltet?'
-    return
+  try {
+    await action()
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : 'Server nicht erreichbar.'
+  } finally {
+    busy.value = false
   }
-  step.value = 'code'
 }
 
-async function verifyCode() {
-  busy.value = true
-  error.value = ''
-  const { error: err } = await supabase.auth.verifyOtp({
-    email: email.value.trim().toLowerCase(),
-    token: code.value.trim(),
-    type: 'email',
+const sendCode = () =>
+  attempt(async () => {
+    await api('POST', '/auth/request-code', { email: email.value })
+    code.value = ''
+    step.value = 'code'
+    await nextTick()
+    codeInput.value?.focus()
   })
-  busy.value = false
-  if (err) error.value = 'Der Code ist ungültig oder abgelaufen.'
+
+const verifyCode = () =>
+  attempt(async () => {
+    await api('POST', '/auth/verify', { email: email.value, code: code.value })
+    emit('logged-in')
+  })
+
+const loginWithPassword = () =>
+  attempt(async () => {
+    try {
+      await api('POST', '/auth/login', { email: email.value, password: password.value })
+    } finally {
+      password.value = ''
+    }
+    emit('logged-in')
+  })
+
+async function changeEmail() {
+  step.value = 'email'
+  error.value = ''
+  await nextTick()
+  emailInput.value?.focus()
 }
 </script>
 
 <template>
-  <section class="card login">
-    <h2>Anmelden</h2>
+  <div class="login">
+    <section class="card login__card" aria-labelledby="login-title">
+      <div class="login__head">
+        <span class="brand__mark brand__mark--lg"><AppIcon name="logo" :size="30" /></span>
+        <h1 id="login-title">Bei ResDesk anmelden</h1>
+        <p class="muted">Arbeitsplätze und Silent Room der Abteilung buchen.</p>
+      </div>
 
-    <form v-if="step === 'email'" @submit.prevent="sendCode">
-      <label for="email">Firmen-E-Mail</label>
-      <input id="email" v-model="email" type="email" autocomplete="email" required />
-      <button type="submit" :disabled="busy">Code per E-Mail senden</button>
-    </form>
+      <div class="segmented" role="radiogroup" aria-label="Anmeldeart">
+        <button
+          type="button"
+          role="radio"
+          class="segmented__option"
+          :aria-checked="method === 'code'"
+          @click="method = 'code'"
+        >
+          <AppIcon name="mail" :size="16" />Code per E-Mail
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="segmented__option"
+          :aria-checked="method === 'password'"
+          @click="method = 'password'"
+        >
+          <AppIcon name="key" :size="16" />Passwort
+        </button>
+      </div>
 
-    <form v-else @submit.prevent="verifyCode">
-      <p>Wir haben einen Code an <strong>{{ email }}</strong> gesendet.</p>
-      <label for="code">Code</label>
-      <input
-        id="code"
-        v-model="code"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        pattern="[0-9]{6,10}"
-        required
-      />
-      <button type="submit" :disabled="busy">Anmelden</button>
-      <button type="button" class="link" @click="step = 'email'">Andere E-Mail verwenden</button>
-    </form>
+      <!-- Anmeldung per Code -->
+      <template v-if="method === 'code'">
+        <ol class="steps" aria-label="Fortschritt">
+          <li :class="{ 'steps__item--active': step === 'email', 'steps__item--done': step === 'code' }">
+            E-Mail
+          </li>
+          <li :class="{ 'steps__item--active': step === 'code' }">Code</li>
+        </ol>
 
-    <p v-if="error" class="error">{{ error }}</p>
-  </section>
+        <form v-if="step === 'email'" class="form" @submit.prevent="sendCode">
+          <div class="field">
+            <label for="email">Firmen-E-Mail</label>
+            <input
+              id="email"
+              ref="emailInput"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              placeholder="vorname.nachname@firma.de"
+              required
+              autofocus
+            />
+          </div>
+          <button type="submit" class="btn btn--primary btn--block" :disabled="busy">
+            {{ busy ? 'Wird gesendet …' : 'Code per E-Mail senden' }}
+          </button>
+        </form>
+
+        <form v-else class="form" @submit.prevent="verifyCode">
+          <div class="notice notice--info">
+            <AppIcon name="mail" />
+            <p>
+              Falls <strong>{{ email }}</strong> freigeschaltet ist, kommt gleich eine E-Mail mit
+              einem 8-stelligen Code. Schau auch im Spam-Ordner nach.
+            </p>
+          </div>
+          <div class="field">
+            <label for="code">Code</label>
+            <input
+              id="code"
+              ref="codeInput"
+              v-model="code"
+              class="code-input"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9]{8}"
+              maxlength="8"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn--primary btn--block" :disabled="busy">
+            {{ busy ? 'Wird geprüft …' : 'Anmelden' }}
+          </button>
+          <button type="button" class="btn btn--ghost btn--block" @click="changeEmail">
+            Andere E-Mail verwenden
+          </button>
+        </form>
+      </template>
+
+      <!-- Anmeldung per Passwort -->
+      <form v-else class="form" @submit.prevent="loginWithPassword">
+        <div class="field">
+          <label for="pw-email">Firmen-E-Mail</label>
+          <input
+            id="pw-email"
+            v-model="email"
+            type="email"
+            autocomplete="username"
+            placeholder="vorname.nachname@firma.de"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="pw-password">Passwort</label>
+          <div class="password-field">
+            <input
+              id="pw-password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="password-field__toggle"
+              :aria-label="showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'"
+              :aria-pressed="showPassword"
+              @click="showPassword = !showPassword"
+            >
+              <AppIcon :name="showPassword ? 'eye-off' : 'eye'" :size="18" />
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn--primary btn--block" :disabled="busy">
+          {{ busy ? 'Wird geprüft …' : 'Anmelden' }}
+        </button>
+        <p class="hint login__hint">
+          Noch kein Passwort oder vergessen? Melde dich per Code an und lege es unter
+          <strong>Einstellungen</strong> fest.
+        </p>
+      </form>
+
+      <p v-if="error" class="notice notice--error" role="alert">
+        <AppIcon name="alert" />
+        {{ error }}
+      </p>
+    </section>
+  </div>
 </template>
