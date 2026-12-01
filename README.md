@@ -42,6 +42,11 @@ Einfaches Tisch-Reservierungstool für die Abteilung:
 **Technik:** Vue 3 + Vite (Frontend) · Node.js 26 + Hono (Backend, TypeScript) · PostgreSQL 18 ·
 alles in Docker Compose.
 
+**Dokumentation**
+
+- [Anleitung für Mitarbeitende](docs/anleitung-mitarbeitende.md): Buchen, Silent Room, Serien, Kalender, Handy
+- [Admin-Handbuch](docs/admin-handbuch.md): Verwaltung im Browser, Server, Oracle Cloud, Sicherheit, Backups, Neuaufbau
+
 Die Regeln (keine Doppelbuchung, keine Überschneidung im Raum, Viertelstundenraster) setzt die
 **Datenbank** durch. Selbst bei zwei gleichzeitigen Klicks kann nichts doppelt vergeben werden.
 
@@ -167,7 +172,7 @@ ops/backup.sh            Tägliche Datensicherung (Dienst „backup“)
 test/api, test/unit      API-Tests (gegen eine Test-Datenbank) und Unit-Tests
 test/e2e                 Browser-Tests inkl. Barrierefreiheit (Playwright)
 test/screenshots         Beispieldaten und Screenshots für diese README
-docs/screenshots/        Die Screenshots (von `npm run screenshots` erzeugt)
+docs/                    Anleitungen (Mitarbeitende, Admin) und Screenshots (von `npm run screenshots` erzeugt)
 compose.yaml             Betrieb: App + Datenbank + Datensicherung
 .devcontainer/           Entwicklung: Dev-Container + Datenbank + Mail-Testpostfach
 ```
