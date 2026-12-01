@@ -9,9 +9,12 @@
 		-Server
 	}
 
-	# Zweite Hürde vor der App: Basic-Auth. Ausnahme: das Kalender-Abo – Kalenderprogramme können
-	# sich hier nicht anmelden; die Adresse ist durch den geheimen Token in der URL geschützt.
-	@protected not path /api/calendar/*
+	# Zweite Hürde vor der App: Basic-Auth. Ausnahmen:
+	# - das Kalender-Abo: Kalenderprogramme können sich hier nicht anmelden; die Adresse ist durch
+	#   den geheimen Token in der URL geschützt.
+	# - Manifest und Icons: Browser laden sie ohne Zugangsdaten (sonst Fehler 401 und die
+	#   Handy-Installation als App schlägt fehl). Sie enthalten nichts Geheimes.
+	@protected not path /api/calendar/* /manifest.webmanifest /favicon.svg /favicon.ico /icon-*.png /apple-touch-icon.png
 	basic_auth @protected {
 		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
 	}

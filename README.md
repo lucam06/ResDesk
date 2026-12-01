@@ -331,8 +331,9 @@ docker compose exec app node server/cli.ts admin vorname.nachname@firma.de
 ```
 
 Beim Aufruf fragt der Browser zuerst nach Benutzer und Passwort (Basic-Auth), danach folgt die
-ResDesk-Anmeldung. Nur das **Kalender-Abo** (`/api/calendar/…`) ist davon ausgenommen, weil
-Kalenderprogramme sich dort nicht anmelden können; die Adresse enthält einen geheimen Token.
+ResDesk-Anmeldung. Ausgenommen sind das **Kalender-Abo** (`/api/calendar/…`, Kalenderprogramme können sich dort nicht
+anmelden; die Adresse enthält einen geheimen Token) sowie Manifest und Icons (Browser laden sie ohne
+Zugangsdaten, sonst klappt die Installation als Handy-App nicht).
 
 **5. fail2ban einrichten**
 
@@ -341,6 +342,7 @@ sudo cp ops/fail2ban/caddy-resdesk.conf /etc/fail2ban/filter.d/
 sudo cp ops/fail2ban/jail.local /etc/fail2ban/jail.d/caddy-resdesk.local   # logpath prüfen!
 sudo systemctl restart fail2ban
 sudo fail2ban-client status caddy-resdesk
+sudo fail2ban-regex ~/ResDesk/logs/caddy/access.log /etc/fail2ban/filter.d/caddy-resdesk.conf   # Filter testen
 ```
 
 Gesperrt wird nach 8 Fehlversuchen (falsches Basic-Auth-Passwort oder ausgelöste Begrenzung der App)
