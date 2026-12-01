@@ -425,6 +425,15 @@
   gap: var(--space-2);
 }
 
+/* Text-Knöpfe schmaler, damit alle drei in eine Reihe passen; „Abo beenden“ abgesetzt rechts */
+.feed-actions .btn--ghost {
+  padding-inline: var(--space-2);
+}
+
+.feed-actions .btn--danger {
+  margin-left: auto;
+}
+
 .feed-help {
   font-size: var(--text-sm);
 }
