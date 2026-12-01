@@ -31,5 +31,13 @@
 	reverse_proxy app:3000 {
 		flush_interval -1 # Live-Aktualisierung (Server-Sent Events) sofort durchreichen
 		header_up -Authorization # Basic-Auth-Daten gehen die App nichts an
+
+		# „Nicht angemeldet“ der App (401) wird als 440 weitergegeben. Auf ein 401 reagiert der
+		# Browser sonst mit dem Verwerfen der Basic-Auth-Zugangsdaten und fragt erneut danach.
+		@app_unauthorized status 401
+		handle_response @app_unauthorized {
+			copy_response_headers
+			copy_response 440
+		}
 	}
 }
