@@ -8,6 +8,7 @@ import { readJson } from './http.ts'
 import { dayProblem, getRules, lastBookableDay } from './rules.ts'
 import { notifyFreed } from './watches.ts'
 import { buildIcs, deskEvent, roomEvent } from './ics.ts'
+import { renderMail } from './mail-layout.ts'
 import { sendBookingMail } from './mail.ts'
 
 export const bookings = new Hono<AuthEnv>()
@@ -136,7 +137,17 @@ bookings.post('/desk-bookings', requireAuth, async (c) => {
     void sendBookingMail(
       member.email,
       `Gebucht: ${booking.desk_name} am ${formatDay(booking.day)}`,
-      `Hallo ${member.display_name},\n\ndu hast ${booking.desk_name} für ${formatDay(booking.day)} gebucht.\n\nDie Kalenderdatei im Anhang trägt die Buchung in deinen Kalender ein.`,
+      renderMail({
+        title: 'Platz gebucht',
+        greeting: `Hallo ${member.display_name},`,
+        paragraphs: ['deine Buchung ist bestätigt.'],
+        facts: [
+          ['Platz', booking.desk_name],
+          ['Tag', formatDay(booking.day)],
+        ],
+        button: 'Zu ResDesk',
+        note: 'Die Kalenderdatei im Anhang trägt die Buchung in deinen Kalender ein. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+      }),
       buildIcs([deskEvent(booking)]),
     )
   }
@@ -162,7 +173,16 @@ bookings.delete('/desk-bookings/:id', requireAuth, async (c) => {
     void sendBookingMail(
       member.email,
       `Storniert: ${deleted.desk_name} am ${formatDay(deleted.day)}`,
-      `Hallo ${member.display_name},\n\ndeine Buchung von ${deleted.desk_name} für ${formatDay(deleted.day)} ist storniert.`,
+      renderMail({
+        title: 'Buchung storniert',
+        greeting: `Hallo ${member.display_name},`,
+        paragraphs: ['deine Buchung wurde storniert.'],
+        facts: [
+          ['Platz', deleted.desk_name],
+          ['Tag', formatDay(deleted.day)],
+        ],
+        note: 'Die Kalenderdatei im Anhang entfernt den Termin aus deinem Kalender. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+      }),
       buildIcs([{ ...deskEvent(deleted), cancelled: true }], 'CANCEL'),
     )
   }
@@ -201,7 +221,18 @@ bookings.post('/room-bookings', requireAuth, async (c) => {
     void sendBookingMail(
       member.email,
       `Gebucht: ${booking.room_name} ${when}`,
-      `Hallo ${member.display_name},\n\ndu hast ${booking.room_name} gebucht: ${when}.\n\nDie Kalenderdatei im Anhang trägt die Buchung in deinen Kalender ein.`,
+      renderMail({
+        title: 'Raum gebucht',
+        greeting: `Hallo ${member.display_name},`,
+        paragraphs: ['deine Buchung ist bestätigt.'],
+        facts: [
+          ['Raum', booking.room_name],
+          ['Tag', formatDay(berlinDate(start))],
+          ['Zeit', `${formatTime(start)}–${formatTime(end)} Uhr`],
+        ],
+        button: 'Zu ResDesk',
+        note: 'Die Kalenderdatei im Anhang trägt die Buchung in deinen Kalender ein. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+      }),
       buildIcs([roomEvent(booking)]),
     )
   }
@@ -228,7 +259,17 @@ bookings.delete('/room-bookings/:id', requireAuth, async (c) => {
     void sendBookingMail(
       member.email,
       `Storniert: ${deleted.room_name} ${when}`,
-      `Hallo ${member.display_name},\n\ndeine Buchung von ${deleted.room_name} (${when}) ist storniert.`,
+      renderMail({
+        title: 'Buchung storniert',
+        greeting: `Hallo ${member.display_name},`,
+        paragraphs: ['deine Buchung wurde storniert.'],
+        facts: [
+          ['Raum', deleted.room_name],
+          ['Tag', formatDay(berlinDate(start))],
+          ['Zeit', `${formatTime(start)}–${formatTime(new Date(deleted.ends_at))} Uhr`],
+        ],
+        note: 'Die Kalenderdatei im Anhang entfernt den Termin aus deinem Kalender. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+      }),
       buildIcs([{ ...roomEvent(deleted), cancelled: true }], 'CANCEL'),
     )
   }

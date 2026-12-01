@@ -5,6 +5,7 @@ import { requireAuth, type AuthEnv } from './auth.ts'
 import { formatDay, TIME_ZONE, todayBerlin } from './dates.ts'
 import { sql } from './db.ts'
 import { publish } from './events.ts'
+import { renderMail } from './mail-layout.ts'
 import { sendMail } from './mail.ts'
 import { getRules } from './rules.ts'
 import { notifyFreed } from './watches.ts'
@@ -56,9 +57,19 @@ export async function releaseNoShows(now = new Date()): Promise<number> {
     void sendMail({
       to: r.member_email,
       subject: `Freigegeben: ${r.desk_name} am ${formatDay(today)}`,
-      text:
-        `Hallo ${r.display_name},\n\ndu hast heute nicht bis ${rules.checkInUntil} Uhr eingecheckt.` +
-        ` Deshalb wurde ${r.desk_name} für andere freigegeben.\n\nIst noch ein Platz frei, kannst du ihn neu buchen.`,
+      ...renderMail({
+        title: 'Platz freigegeben',
+        greeting: `Hallo ${r.display_name},`,
+        paragraphs: [
+          `du hast heute nicht bis ${rules.checkInUntil} Uhr eingecheckt. Deshalb wurde dein Platz für andere freigegeben.`,
+        ],
+        facts: [
+          ['Platz', r.desk_name],
+          ['Tag', formatDay(today)],
+        ],
+        button: 'Neu buchen',
+        note: 'Ist noch ein Platz frei, kannst du ihn neu buchen.',
+      }),
     })
   }
   await notifyFreed(released.map((r) => ({ desk_id: r.desk_id as string, day: today })))
