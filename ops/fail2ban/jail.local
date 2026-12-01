@@ -4,6 +4,7 @@
 enabled   = true
 filter    = caddy-resdesk
 logpath   = /home/ubuntu/ResDesk/logs/caddy/access.log
+backend   = polling   # Ubuntu stellt fail2ban sonst auf das systemd-Journal um und ignoriert logpath
 port      = http,https
 chain     = DOCKER-USER
 banaction = iptables-multiport
