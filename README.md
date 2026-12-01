@@ -2,7 +2,10 @@
 
 Einfaches Tisch-Reservierungstool für die Abteilung:
 
-- **8 Arbeitsplätze**, ganztägig buchbar (eine Buchung pro Person und Tag)
+![Buchungsseite: Grundriss mit freien und belegten Plätzen, „Dein Tag“ und der Zeitplan des Silent Rooms](docs/screenshots/buchen.png)
+
+- **8 Arbeitsplätze**, ganztägig buchbar (eine Buchung pro Person und Tag); Plätze und Räume
+  lassen sich in der Verwaltung ergänzen und im Grundriss anordnen
 - **Silent Room**, im Viertelstundenraster buchbar (07:00–19:00, einstellbar in `src/config.ts`)
 - Login per 8-stelligem Einmal-Code an die Firmen-E-Mail, nur für freigeschaltete Personen.
   Optional kann jede Person unter *Einstellungen* ein Passwort festlegen und sich damit anmelden
@@ -42,6 +45,100 @@ alles in Docker Compose.
 Die Regeln (keine Doppelbuchung, keine Überschneidung im Raum, Viertelstundenraster) setzt die
 **Datenbank** durch. Selbst bei zwei gleichzeitigen Klicks kann nichts doppelt vergeben werden.
 
+## So sieht es aus
+
+Alle Bilder zeigen Beispieldaten aus Sicht von *Lena Hoffmann* (Admin). Sie entstehen automatisch
+mit `npm run screenshots` (siehe [Tests](#tests)).
+
+### Buchen
+
+Oben die Woche mit der Belegung je Tag, darunter **„Dein Tag“**, der **Grundriss** und der
+**Zeitplan des Silent Rooms**. Ein freier Tisch wird mit einem Klick gebucht.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/buchen-belegt.png" alt="Lieblingsplatz belegt: Hinweis und aktive Glocke an Platz 3"></td>
+    <td width="50%"><img src="docs/screenshots/raum-auswahl.png" alt="Silent Room: Zeitraum 11:00 bis 12:30 gezogen, Leiste mit Buchen-Knopf"></td>
+  </tr>
+  <tr>
+    <td><b>Lieblingsplatz belegt?</b> Die Glocke am Platz schickt eine Mail, sobald er frei wird.</td>
+    <td><b>Silent Room:</b> Zeitraum mit der Maus ziehen (oder Start und Ende antippen), dann buchen.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/buchen-filter.png" alt="Filter „2 Monitore“: nicht passende Plätze sind abgeblendet"></td>
+    <td><img src="docs/screenshots/buchen-dunkel.png" alt="Buchungsseite im dunklen Design"></td>
+  </tr>
+  <tr>
+    <td><b>Nach Ausstattung filtern:</b> unpassende Plätze werden abgeblendet.</td>
+    <td><b>Dunkles Design</b> folgt automatisch der Systemeinstellung.</td>
+  </tr>
+</table>
+
+### Meine Buchungen und regelmäßige Buchungen
+
+Alle kommenden Buchungen mit Kalenderexport, aktive Benachrichtigungen und die **Serien**. Eine
+Serie lässt sich nachträglich ändern (kommende Termine werden ersetzt) oder mit einem Klick beenden.
+
+<table>
+  <tr>
+    <td width="66%"><img src="docs/screenshots/meine-buchungen.png" alt="Meine Buchungen: Liste nach Tagen, rechts Benachrichtigungen und Serien"></td>
+    <td width="34%"><img src="docs/screenshots/serie-bearbeiten.png" alt="Serie bearbeiten: Platz, Wochentage Di und Do, Enddatum"></td>
+  </tr>
+</table>
+
+### Woche und Einstellungen
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/woche.png" alt="Wochenübersicht: Personen in Zeilen, Tage in Spalten, gebuchter Platz je Tag"></td>
+    <td width="50%"><img src="docs/screenshots/einstellungen.png" alt="Einstellungen: Anzeigename, Lieblingsplatz, Mail-Bestätigung, Kalender-Abo, Passwort"></td>
+  </tr>
+  <tr>
+    <td><b>Wer ist wann im Büro?</b> Praktisch zum Abstimmen im Team.</td>
+    <td><b>Einstellungen:</b> Lieblingsplatz, Bestätigung per Mail, Kalender-Abo und optionales Passwort.</td>
+  </tr>
+</table>
+
+### Am Handy
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/handy-buchen.png" alt="Handy: Woche und Dein Tag"></td>
+    <td width="25%"><img src="docs/screenshots/handy-plaetze.png" alt="Handy: Reiter Arbeitsplätze mit Grundriss"></td>
+    <td width="25%"><img src="docs/screenshots/handy-raum.png" alt="Handy: Reiter Silent Room mit Zeitplan"></td>
+    <td width="25%"><img src="docs/screenshots/handy-woche.png" alt="Handy: Wochenübersicht"></td>
+  </tr>
+</table>
+
+### Verwaltung (nur Admins)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-mitglieder.png" alt="Verwaltung Mitglieder: Tabelle mit Passwort- und Admin-Spalte"></td>
+    <td width="50%"><img src="docs/screenshots/admin-plaetze.png" alt="Verwaltung Plätze und Räume mit Ausstattung je Platz"></td>
+  </tr>
+  <tr>
+    <td><b>Mitglieder</b> freischalten, Admin-Rechte vergeben, Passwörter zurücksetzen.</td>
+    <td><b>Plätze & Räume</b> anlegen, umbenennen und mit Ausstattung versehen.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-grundriss.png" alt="Grundriss-Editor: Platz 5 ausgewählt, Stuhlseite wählbar"></td>
+    <td><img src="docs/screenshots/admin-regeln.png" alt="Buchungsregeln: Vorausbuchung, Raumdauer, Feiertage, Check-in"></td>
+  </tr>
+  <tr>
+    <td><b>Grundriss-Editor:</b> Plätze per Klick oder Ziehen anordnen, Stuhlseite und Rastergröße.</td>
+    <td><b>Regeln:</b> Vorausbuchung, maximale Raumdauer, Feiertage, Check-in.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-auslastung.png" alt="Auslastung: Kennzahlen, Diagramme nach Wochentag und Kalenderwoche, Auslastung pro Platz"></td>
+    <td><img src="docs/screenshots/anmeldung.png" alt="Anmeldung per Code oder Passwort"></td>
+  </tr>
+  <tr>
+    <td><b>Auslastung:</b> nur anonyme Zählungen, auch als Tabelle.</td>
+    <td><b>Anmeldung</b> per Einmal-Code an die Firmen-E-Mail oder per Passwort.</td>
+  </tr>
+</table>
+
 ## Projektstruktur
 
 ```
@@ -69,6 +166,8 @@ db/migrations/           SQL-Schema, wird beim Start automatisch eingespielt
 ops/backup.sh            Tägliche Datensicherung (Dienst „backup“)
 test/api, test/unit      API-Tests (gegen eine Test-Datenbank) und Unit-Tests
 test/e2e                 Browser-Tests inkl. Barrierefreiheit (Playwright)
+test/screenshots         Beispieldaten und Screenshots für diese README
+docs/screenshots/        Die Screenshots (von `npm run screenshots` erzeugt)
 compose.yaml             Betrieb: App + Datenbank + Datensicherung
 .devcontainer/           Entwicklung: Dev-Container + Datenbank + Mail-Testpostfach
 ```
@@ -181,6 +280,7 @@ docker compose start app
 npm test                              # API- und Unit-Tests
 npx playwright install chromium       # einmalig: Browser für die Browser-Tests
 npm run test:e2e                      # Browser-Tests (baut die App und startet einen eigenen Server)
+npm run screenshots                   # Screenshots für die README neu erzeugen
 ```
 
 Die API-Tests laufen gegen eine eigene Datenbank `resdesk_test` auf demselben PostgreSQL-Server wie
@@ -193,9 +293,14 @@ Tastatur, Handy-Ansicht. Außerdem prüfen sie jede Seite hell, dunkel und auf d
 auf Barrierefreiheit (WCAG 2.1 AA mit axe). Die CI führt beide Testarten bei jedem Push mit einer eigenen
 PostgreSQL-Instanz aus.
 
+`npm run screenshots` nutzt denselben Testserver, füllt `resdesk_e2e` mit Beispieldaten
+(Mitglieder, Buchungen, Serie, Raumzeiten, ein halbes Jahr Auslastung) und legt die Bilder in
+`docs/screenshots/` ab. Die Daten hängen vom heutigen Datum ab; nach UI-Änderungen einfach neu
+erzeugen und mit einchecken.
+
 ## Datenbank ändern
 
-Neue Datei in `db/migrations/` anlegen, z. B. `003_neuer_platz.sql`. Sie wird beim nächsten Start
+Neue Datei in `db/migrations/` anlegen, z. B. `012_neue_spalte.sql`. Sie wird beim nächsten Start
 genau einmal ausgeführt. Bereits ausgeführte Migrationen nicht mehr ändern.
 
 ## Konventionen
