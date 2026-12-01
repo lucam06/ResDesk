@@ -227,7 +227,7 @@ docker compose exec app node server/cli.ts add vorname.nachname@firma.de "Vornam
 ```
 
 Die Datenbank startet automatisch mit, die App wartet, bis sie bereit ist. Das Schema wird beim
-Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über `APP_PORT`).
+Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über `APP_PORT`). Der Port lauscht standardmäßig nur lokal; für den Zugriff im Netz `APP_BIND=0.0.0.0` in `.env` setzen.
 
 **Wichtig:**
 
@@ -245,7 +245,8 @@ Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über 
   Kontos 15 Minuten gesperrt (die Anmeldung per Code bleibt möglich). Antworten verraten nicht, ob
   eine E-Mail-Adresse freigeschaltet ist.
 - **Begrenzung pro Absender:** Code anfordern (10), Code prüfen und Passwort-Anmeldung (je 30) pro
-  IP-Adresse und 15 Minuten. Hinter einem Reverse Proxy `TRUST_PROXY=true` setzen, sonst teilen
+  IP-Adresse und 15 Minuten. Zusätzlich gehen pro E-Mail-Adresse höchstens 5 Code-Mails pro Stunde raus, egal von
+  welcher IP (gegen Mail-Fluten an Mitglieder). Hinter einem Reverse Proxy `TRUST_PROXY=true` setzen, sonst teilen
   sich alle den Zähler des Proxys.
 - **Herkunft:** Schreibende Anfragen von fremden Websites werden abgelehnt (`Origin`/`Sec-Fetch-Site`),
   zusätzlich zu `SameSite`-Cookies.
@@ -273,6 +274,97 @@ docker compose stop app
 gunzip -c backups/resdesk-2026-12-01_020000.sql.gz | docker compose exec -T db psql -U resdesk -d resdesk
 docker compose start app
 ```
+
+## Oracle Cloud (kostenlos) mit HTTPS, Basic-Auth und fail2ban
+
+ResDesk läuft in Oracles *Always Free*-Angebot. Davor steht **Caddy** (HTTPS-Zertifikat automatisch,
+HSTS, Basic-Auth als zweite Hürde vor der ResDesk-Anmeldung). **fail2ban** sperrt IP-Adressen mit
+vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain (z. B. von DuckDNS oder ipv64.net).
+
+**1. VM anlegen**
+
+- Oracle Cloud → Compute → Instanz, Image *Ubuntu 24.04*. Bevorzugt Shape *VM.Standard.A1.Flex*
+  (ARM, bis 4 CPUs/24 GB gratis); alternativ *VM.Standard.E2.1.Micro* (1 GB RAM, siehe Swap).
+- Security List (Ingress): Port **22** (SSH, am besten nur deine IP), **80** und **443**.
+- Auf Wunsch auf „Pay As You Go“ upgraden (kostet im Free-Rahmen nichts): sonst kann Oracle
+  Free-Instanzen mit dauerhaft sehr geringer Auslastung als „idle“ zurückfordern.
+
+**2. Subdomain auf die VM zeigen lassen**
+
+Beim DNS-Anbieter die Subdomain auf die öffentliche IP der VM zeigen lassen: bei DuckDNS auf
+duckdns.org beim Eintrag die IP in das Feld *current ip* schreiben und *update ip* klicken (bei
+ipv64.net: A-Eintrag, TTL 60). Prüfen: `nslookup deine-subdomain.duckdns.org`.
+
+**3. Server vorbereiten** (per SSH)
+
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER      # danach neu einloggen
+sudo apt-get install -y fail2ban unattended-upgrades
+```
+
+Bei der 1-GB-Maschine zusätzlich Swap anlegen, sonst kann der Build wegen Speichermangel abbrechen:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+**4. ResDesk einrichten**
+
+```bash
+git clone https://github.com/lucam06/ResDesk.git && cd ResDesk
+cp .env.example .env
+docker run --rm -it caddy:2 caddy hash-password    # Teampasswort eingeben → Hash kopieren
+```
+
+In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://deine-subdomain.duckdns.org`,
+`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=deine-subdomain.duckdns.org`,
+`BASIC_AUTH_USER`, `BASIC_AUTH_HASH='…'` (**in einfachen Anführungszeichen**) sowie die SMTP-Daten.
+
+```bash
+docker compose up -d --build
+docker compose logs -f caddy        # Zertifikat wird beim ersten Aufruf geholt
+docker compose exec app node server/cli.ts add vorname.nachname@firma.de "Vorname Nachname"
+docker compose exec app node server/cli.ts admin vorname.nachname@firma.de
+```
+
+Beim Aufruf fragt der Browser zuerst nach Benutzer und Passwort (Basic-Auth), danach folgt die
+ResDesk-Anmeldung. Nur das **Kalender-Abo** (`/api/calendar/…`) ist davon ausgenommen, weil
+Kalenderprogramme sich dort nicht anmelden können; die Adresse enthält einen geheimen Token.
+
+**5. fail2ban einrichten**
+
+```bash
+sudo cp ops/fail2ban/caddy-resdesk.conf /etc/fail2ban/filter.d/
+sudo cp ops/fail2ban/jail.local /etc/fail2ban/jail.d/caddy-resdesk.local   # logpath prüfen!
+sudo systemctl restart fail2ban
+sudo fail2ban-client status caddy-resdesk
+```
+
+Gesperrt wird nach 8 Fehlversuchen (falsches Basic-Auth-Passwort oder ausgelöste Begrenzung der App)
+innerhalb von 10 Minuten für 1 Stunde. Entsperren: `sudo fail2ban-client set caddy-resdesk unbanip <IP>`.
+
+**6. Mailversand**
+
+Oracle sperrt ausgehend Port 25, Port 587/465 geht. Du brauchst einen externen SMTP-Dienst
+(z. B. Brevo oder Mailjet mit Gratis-Kontingent, oder Oracle Email Delivery). Zugangsdaten in
+`SMTP_*` und `MAIL_FROM` eintragen. Für die Absender-Domain SPF und DKIM einrichten, sonst landen
+die Codes im Spam.
+
+**7. Backups außerhalb der VM sichern**
+
+`./backups` liegt auf derselben VM. Zusätzlich in Oracle *Object Storage* (20 GB gratis) kopieren,
+z. B. mit `rclone` per Cron:
+
+```bash
+rclone sync ~/ResDesk/backups oci:resdesk-backups   # Remote „oci“ vorher mit rclone config einrichten
+```
+
+**Schutzschichten:** Firewall (nur 22/80/443) → fail2ban → Caddy mit HTTPS, HSTS und Basic-Auth →
+ResDesk-Anmeldung (Mail-Code oder Passwort, nur freigeschaltete Mitglieder, Begrenzung pro IP und
+höchstens 5 Code-Mails pro Adresse und Stunde). Update: `git pull && docker compose up -d --build`.
 
 ## Tests
 

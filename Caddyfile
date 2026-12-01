@@ -1,0 +1,32 @@
+# ResDesk – HTTPS-Proxy (Caddy holt das Zertifikat selbst). Aktiv mit COMPOSE_PROFILES=https.
+# Adresse und Zugangsdaten kommen aus der .env (SITE_ADDRESS, BASIC_AUTH_USER, BASIC_AUTH_HASH).
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Zweite Hürde vor der App: Basic-Auth. Ausnahme: das Kalender-Abo – Kalenderprogramme können
+	# sich hier nicht anmelden; die Adresse ist durch den geheimen Token in der URL geschützt.
+	@protected not path /api/calendar/*
+	basic_auth @protected {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	# Zugriffslog für fail2ban (Fehlversuche: Status 401 und 429)
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+		format json
+	}
+
+	reverse_proxy app:3000 {
+		flush_interval -1 # Live-Aktualisierung (Server-Sent Events) sofort durchreichen
+		header_up -Authorization # Basic-Auth-Daten gehen die App nichts an
+	}
+}

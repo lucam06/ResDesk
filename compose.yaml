@@ -37,7 +37,30 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: ${TRUST_PROXY:-false}
     ports:
-      - '${APP_PORT:-3000}:3000'
+      # Standard: nur lokal erreichbar (der HTTPS-Proxy greift intern auf app:3000 zu).
+      # Für den direkten Zugriff im Firmennetz APP_BIND=0.0.0.0 setzen.
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000'
+
+  # HTTPS-Proxy mit Basic-Auth und HSTS (siehe Caddyfile). Nur aktiv mit COMPOSE_PROFILES=https.
+  caddy:
+    image: caddy:2
+    profiles: ['https']
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS in .env setzen}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?BASIC_AUTH_USER in .env setzen}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?BASIC_AUTH_HASH in .env setzen}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./logs/caddy:/var/log/caddy
+      - caddy_data:/data
+      - caddy_config:/config
 
   # Tägliche Datenbanksicherung nach ./backups (siehe ops/backup.sh)
   backup:
@@ -58,3 +81,5 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
