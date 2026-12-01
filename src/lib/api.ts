@@ -29,14 +29,14 @@ export async function api<T = unknown>(
 
 let unauthorizedHandler = () => {}
 
-/** Wird aufgerufen, wenn die Sitzung abgelaufen ist (HTTP 401). */
+/** Wird aufgerufen, wenn die Sitzung abgelaufen ist (HTTP 401; hinter dem Proxy als 440, siehe Caddyfile). */
 export function onUnauthorized(handler: () => void) {
   unauthorizedHandler = handler
 }
 
 /** Fehler einheitlich behandeln: abgelaufene Sitzung → Login, sonst Meldung anzeigen. */
 export function handleApiError(err: unknown) {
-  if (err instanceof ApiError && err.status === 401) unauthorizedHandler()
+  if (err instanceof ApiError && (err.status === 401 || err.status === 440)) unauthorizedHandler()
   else showToast(err instanceof ApiError ? err.message : 'Server nicht erreichbar.', 'error')
 }
 

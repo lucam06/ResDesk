@@ -75,6 +75,28 @@ export function rateLimit(name: string, max: number, windowMinutes: number): Mid
   }
 }
 
+/**
+ * Zähler pro frei wählbarem Schlüssel (z. B. E-Mail-Adresse) und Zeitfenster, im Speicher.
+ * `hit` liefert false, sobald der Schlüssel das Limit überschritten hat.
+ */
+export function keyLimiter(max: number, windowMinutes: number) {
+  const windowMs = windowMinutes * 60_000
+  const hits = new Map<string, { count: number; resetAt: number }>()
+  return {
+    hit(key: string): boolean {
+      const now = Date.now()
+      if (hits.size > 10_000) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k)
+      const entry = hits.get(key)
+      if (!entry || entry.resetAt <= now) {
+        hits.set(key, { count: 1, resetAt: now + windowMs })
+        return true
+      }
+      return ++entry.count <= max
+    },
+    reset: () => hits.clear(),
+  }
+}
+
 /** Content-Security-Policy für die ausgelieferte App (nur eigene Skripte, keine fremden Quellen) */
 export const CONTENT_SECURITY_POLICY = {
   defaultSrc: ["'self'"],

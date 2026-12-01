@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { config } from './config.ts'
+import { renderMail, type RenderedMail } from './mail-layout.ts'
 
 const transport = config.smtp
   ? nodemailer.createTransport({
@@ -18,6 +19,8 @@ export interface Mail {
   to: string
   subject: string
   text: string
+  /** Gestaltete Fassung; Mailprogramme ohne HTML zeigen `text` */
+  html?: string
   /** Kalenderdatei als Anhang */
   ics?: string
 }
@@ -37,6 +40,7 @@ async function deliver(mail: Mail): Promise<void> {
     to: mail.to,
     subject: mail.subject,
     text: mail.text,
+    html: mail.html,
     attachments: mail.ics
       ? [
           {
@@ -55,7 +59,12 @@ export async function sendLoginCode(email: string, code: string): Promise<void> 
   await deliver({
     to: email,
     subject: `Dein ResDesk-Code: ${code}`,
-    text: `Dein Anmeldecode für ResDesk lautet:\n\n${code}\n\nEr ist 10 Minuten gültig.`,
+    ...renderMail({
+      title: 'Dein Anmeldecode',
+      paragraphs: ['Gib diesen Code bei ResDesk ein, um dich anzumelden:'],
+      code,
+      note: 'Der Code ist 10 Minuten gültig und nur einmal verwendbar. Du hast ihn nicht angefordert? Dann kannst du diese Mail ignorieren.',
+    }),
   })
 }
 
@@ -69,6 +78,6 @@ export async function sendMail(mail: Mail): Promise<void> {
 }
 
 /** Buchungsbestätigung (optional mit Kalenderdatei) */
-export function sendBookingMail(to: string, subject: string, text: string, ics?: string) {
-  return sendMail({ to, subject, text, ics })
+export function sendBookingMail(to: string, subject: string, content: RenderedMail, ics?: string) {
+  return sendMail({ to, subject, ...content, ics })
 }

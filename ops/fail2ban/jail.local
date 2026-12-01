@@ -1,0 +1,14 @@
+# fail2ban-Jail für ResDesk. Pfad in logpath ggf. anpassen (Ordner, in dem ResDesk liegt).
+# chain = DOCKER-USER: Docker umgeht die normale Firewall-Kette, Sperren müssen dort greifen.
+[caddy-resdesk]
+enabled   = true
+filter    = caddy-resdesk
+logpath   = /home/ubuntu/ResDesk/logs/caddy/access.log
+# polling: Ubuntu stellt fail2ban sonst auf das systemd-Journal um und ignoriert logpath
+backend   = polling
+port      = http,https
+chain     = DOCKER-USER
+banaction = iptables-multiport
+maxretry  = 8
+findtime  = 10m
+bantime   = 1h

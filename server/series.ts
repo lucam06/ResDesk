@@ -10,6 +10,7 @@ import { readJson } from './http.ts'
 import { getRules, lastBookableDay, type Rules } from './rules.ts'
 import { notifyFreed } from './watches.ts'
 import { buildIcs, deskEvent } from './ics.ts'
+import { renderMail } from './mail-layout.ts'
 import { sendBookingMail } from './mail.ts'
 
 export const series = new Hono<AuthEnv>()
@@ -71,9 +72,14 @@ async function confirm(member: Member, subject: string, deskName: string, rows: 
   void sendBookingMail(
     member.email,
     subject,
-    `Hallo ${member.display_name},\n\n${deskName} ist gebucht für:\n${rows
-      .map((r) => `- ${formatDay(r.day)}`)
-      .join('\n')}`,
+    renderMail({
+      title: rows.length === 1 ? 'Platz gebucht' : 'Plätze gebucht',
+      greeting: `Hallo ${member.display_name},`,
+      paragraphs: [`${deskName} ist für ${rows.length === 1 ? 'diesen Tag' : 'diese Tage'} gebucht:`],
+      items: rows.map((r) => formatDay(r.day)),
+      button: 'Zu ResDesk',
+      note: 'Die Kalenderdatei im Anhang trägt die Buchungen in deinen Kalender ein. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+    }),
     buildIcs(rows.map((r) => deskEvent({ ...r, desk_name: deskName }))),
   )
 }
@@ -184,9 +190,13 @@ series.delete('/desk-series/:id', requireAuth, async (c) => {
     void sendBookingMail(
       member.email,
       `Storniert: ${result.deskName} an ${result.cancelled.length} Tagen`,
-      `Hallo ${member.display_name},\n\ndeine regelmäßige Buchung von ${result.deskName} ist beendet. Storniert:\n${result.cancelled
-        .map((r) => `- ${formatDay(r.day)}`)
-        .join('\n')}`,
+      renderMail({
+        title: 'Regelmäßige Buchung beendet',
+        greeting: `Hallo ${member.display_name},`,
+        paragraphs: [`deine regelmäßige Buchung von ${result.deskName} ist beendet. Diese Tage wurden storniert:`],
+        items: result.cancelled.map((r) => formatDay(r.day)),
+        note: 'Die Kalenderdatei im Anhang entfernt die Termine aus deinem Kalender. Diese Bestätigungen kannst du unter Einstellungen ausschalten.',
+      }),
       buildIcs(
         result.cancelled.map((r) => ({ ...deskEvent({ ...r, desk_name: result.deskName }), cancelled: true })),
         'CANCEL',

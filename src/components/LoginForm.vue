@@ -18,6 +18,13 @@ const step = ref<'email' | 'code'>('email')
 const busy = ref(false)
 const error = ref('')
 const codeInput = ref<HTMLInputElement>()
+
+/** Nur Ziffern, höchstens 8: ein beim Einfügen mitkopiertes Leerzeichen stört so nicht */
+function onCodeInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  code.value = input.value.replace(/\D/g, '').slice(0, 8)
+  input.value = code.value
+}
 const emailInput = ref<HTMLInputElement>()
 
 watch(method, (m) => {
@@ -142,13 +149,13 @@ async function changeEmail() {
             <input
               id="code"
               ref="codeInput"
-              v-model="code"
+              :value="code"
               class="code-input"
               inputmode="numeric"
               autocomplete="one-time-code"
               pattern="[0-9]{8}"
-              maxlength="8"
               placeholder="••••••••"
+              @input="onCodeInput"
               required
             />
           </div>

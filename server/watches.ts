@@ -1,10 +1,10 @@
 // „Benachrichtigen, wenn frei“: Wartelisten für Plätze und die Mail, wenn einer frei wird
 import { Hono } from 'hono'
 import { requireAuth, type AuthEnv } from './auth.ts'
-import { config } from './config.ts'
 import { formatDay, isISODate } from './dates.ts'
 import { sql } from './db.ts'
 import { readJson } from './http.ts'
+import { renderMail } from './mail-layout.ts'
 import { sendMail } from './mail.ts'
 import { dayProblem, getRules } from './rules.ts'
 
@@ -79,14 +79,21 @@ export async function notifyFreed(freed: { desk_id: string; day: string }[], fre
         and not exists (select 1 from desk_bookings b where b.member_email = w.member_email and b.day = ${day})
       returning w.member_email, m.display_name`
 
-    const link = config.appUrl ? `\n\nJetzt buchen: ${config.appUrl}/` : ''
     for (const person of notified) {
       void sendMail({
         to: person.member_email,
         subject: `Frei: ${stillFree.name} am ${formatDay(day)}`,
-        text:
-          `Hallo ${person.display_name},\n\n${stillFree.name} am ${formatDay(day)} ist gerade frei geworden.` +
-          ` Wer zuerst bucht, bekommt den Platz.${link}\n\nDiese Benachrichtigung war einmalig.`,
+        ...renderMail({
+          title: 'Ein Platz ist frei geworden',
+          greeting: `Hallo ${person.display_name},`,
+          paragraphs: ['ein Platz, auf den du gewartet hast, ist jetzt frei. Wer zuerst bucht, bekommt ihn.'],
+          facts: [
+            ['Platz', stillFree.name],
+            ['Tag', formatDay(day)],
+          ],
+          button: 'Jetzt buchen',
+          note: 'Diese Benachrichtigung war einmalig.',
+        }),
       })
     }
   }

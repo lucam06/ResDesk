@@ -35,7 +35,9 @@
   },
 
   // Docker legt das Claude-Volume als root an – dem Container-User übergeben, sonst scheitert der Login.
-  "postCreateCommand": "sudo chown -R node:node /home/node/.claude && npm ci",
+  // Außerdem Abhängigkeiten installieren und den Browser für die Browser-Tests und Screenshots
+  // einrichten (Systembibliotheken als root, Chromium selbst als Container-User).
+  "postCreateCommand": "sudo chown -R node:node /home/node/.claude && npm ci && sudo env \"PATH=$PATH\" npx playwright install-deps chromium && npx playwright install chromium",
 
   "customizations": {
     "vscode": {

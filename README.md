@@ -227,7 +227,7 @@ docker compose exec app node server/cli.ts add vorname.nachname@firma.de "Vornam
 ```
 
 Die Datenbank startet automatisch mit, die App wartet, bis sie bereit ist. Das Schema wird beim
-Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über `APP_PORT`).
+Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über `APP_PORT`). Der Port lauscht standardmäßig nur lokal; für den Zugriff im Netz `APP_BIND=0.0.0.0` in `.env` setzen.
 
 **Wichtig:**
 
@@ -245,7 +245,8 @@ Start eingespielt. ResDesk ist dann unter Port 3000 erreichbar (änderbar über 
   Kontos 15 Minuten gesperrt (die Anmeldung per Code bleibt möglich). Antworten verraten nicht, ob
   eine E-Mail-Adresse freigeschaltet ist.
 - **Begrenzung pro Absender:** Code anfordern (10), Code prüfen und Passwort-Anmeldung (je 30) pro
-  IP-Adresse und 15 Minuten. Hinter einem Reverse Proxy `TRUST_PROXY=true` setzen, sonst teilen
+  IP-Adresse und 15 Minuten. Zusätzlich gehen pro E-Mail-Adresse höchstens 5 Code-Mails pro Stunde raus, egal von
+  welcher IP (gegen Mail-Fluten an Mitglieder). Hinter einem Reverse Proxy `TRUST_PROXY=true` setzen, sonst teilen
   sich alle den Zähler des Proxys.
 - **Herkunft:** Schreibende Anfragen von fremden Websites werden abgelehnt (`Origin`/`Sec-Fetch-Site`),
   zusätzlich zu `SameSite`-Cookies.
@@ -274,11 +275,128 @@ gunzip -c backups/resdesk-2026-12-01_020000.sql.gz | docker compose exec -T db p
 docker compose start app
 ```
 
+## Oracle Cloud (kostenlos) mit HTTPS, Basic-Auth und fail2ban
+
+ResDesk läuft in Oracles *Always Free*-Angebot. Davor steht **Caddy** (HTTPS-Zertifikat automatisch,
+HSTS, Basic-Auth als zweite Hürde vor der ResDesk-Anmeldung). **fail2ban** sperrt IP-Adressen mit
+vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain (z. B. von DuckDNS oder ipv64.net).
+
+**1. VM anlegen**
+
+- Oracle Cloud → Compute → Instanz, Image *Ubuntu 24.04*. Bevorzugt Shape *VM.Standard.A1.Flex*
+  (ARM, bis 4 CPUs/24 GB gratis); alternativ *VM.Standard.E2.1.Micro* (1 GB RAM, siehe Swap).
+- Security List (Ingress): Port **22** (SSH, am besten nur deine IP), **80** und **443**.
+- Auf Wunsch auf „Pay As You Go“ upgraden (kostet im Free-Rahmen nichts): sonst kann Oracle
+  Free-Instanzen mit dauerhaft sehr geringer Auslastung als „idle“ zurückfordern.
+
+**2. Subdomain auf die VM zeigen lassen**
+
+Beim DNS-Anbieter die Subdomain auf die öffentliche IP der VM zeigen lassen: bei DuckDNS auf
+duckdns.org beim Eintrag die IP in das Feld *current ip* schreiben und *update ip* klicken (bei
+ipv64.net: A-Eintrag, TTL 60). Prüfen: `nslookup deine-subdomain.duckdns.org`.
+
+**3. Server vorbereiten** (per SSH)
+
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER      # danach neu einloggen
+sudo apt-get install -y fail2ban unattended-upgrades
+```
+
+Bei der 1-GB-Maschine zusätzlich Swap anlegen, sonst kann der Build wegen Speichermangel abbrechen:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+**4. ResDesk einrichten**
+
+```bash
+git clone https://github.com/lucam06/ResDesk.git && cd ResDesk
+cp .env.example .env
+docker run --rm -it caddy:2 caddy hash-password    # Teampasswort eingeben → Hash kopieren
+```
+
+In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://deine-subdomain.duckdns.org`,
+`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=deine-subdomain.duckdns.org`,
+`BASIC_AUTH_USER`, `BASIC_AUTH_HASH='…'` (**in einfachen Anführungszeichen**) sowie die SMTP-Daten.
+
+```bash
+docker compose up -d --build
+docker compose logs -f caddy        # Zertifikat wird beim ersten Aufruf geholt
+docker compose exec app node server/cli.ts add vorname.nachname@firma.de "Vorname Nachname"
+docker compose exec app node server/cli.ts admin vorname.nachname@firma.de
+```
+
+Beim Aufruf fragt der Browser zuerst nach Benutzer und Passwort (Basic-Auth), danach folgt die
+ResDesk-Anmeldung. Ausgenommen sind das **Kalender-Abo** (`/api/calendar/…`, Kalenderprogramme können sich dort nicht
+anmelden; die Adresse enthält einen geheimen Token) sowie Manifest und Icons (Browser laden sie ohne
+Zugangsdaten, sonst klappt die Installation als Handy-App nicht).
+
+**5. fail2ban einrichten**
+
+```bash
+sudo cp ops/fail2ban/caddy-resdesk.conf /etc/fail2ban/filter.d/
+sudo cp ops/fail2ban/jail.local /etc/fail2ban/jail.d/caddy-resdesk.local   # logpath prüfen!
+sudo systemctl restart fail2ban
+sudo fail2ban-client status caddy-resdesk
+sudo fail2ban-regex ~/ResDesk/logs/caddy/access.log /etc/fail2ban/filter.d/caddy-resdesk.conf   # Filter testen
+```
+
+Gesperrt wird nach 8 Fehlversuchen (falsches Basic-Auth-Passwort oder ausgelöste Begrenzung der App)
+innerhalb von 10 Minuten für 1 Stunde. Entsperren: `sudo fail2ban-client set caddy-resdesk unbanip <IP>`.
+
+**6. Mailversand**
+
+Oracle sperrt ausgehend Port 25, Port 587/465 geht. Du brauchst einen externen SMTP-Dienst
+(z. B. Brevo oder Mailjet mit Gratis-Kontingent, oder Oracle Email Delivery). Zugangsdaten in
+`SMTP_*` und `MAIL_FROM` eintragen. Für die Absender-Domain SPF und DKIM einrichten, sonst landen
+die Codes im Spam.
+
+**7. Backups außerhalb der VM sichern** (Oracle Object Storage, 10 GiB gratis)
+
+`./backups` liegt auf derselben VM. Fällt sie aus, sind die Sicherungen mit weg. Darum werden sie
+zusätzlich in einen Bucket kopiert.
+
+1. In der Oracle-Konsole: *Object Storage → Buckets → Create bucket*, Name `resdesk-backups`,
+   Tier *Standard*. Auf der Detailseite den **Namespace** notieren.
+2. Profil → *Customer secret keys* → *Generate secret key*. **Secret sofort kopieren** (wird nur einmal
+   angezeigt), dazu den *Access key*.
+3. Auf der VM rclone installieren und einen Zugang einrichten:
+
+```bash
+curl -fsSL https://rclone.org/install.sh | sudo bash
+rclone config      # n (neu) → Name: oci → Typ: s3 → Provider: Other
+                   # Access key und Secret eintragen, Region: eu-frankfurt-1 (oder deine),
+                   # Endpoint: https://NAMESPACE.compat.objectstorage.REGION.oraclecloud.com
+                   # alles andere mit Enter bestätigen
+rclone lsd oci:                                    # Test: der Bucket muss in der Liste stehen
+sh ~/ResDesk/ops/backup-offsite.sh                 # erste Kopie
+rclone ls oci:resdesk-backups                      # die Sicherungen sind jetzt im Bucket
+```
+
+4. Täglich automatisch, eine halbe Stunde nach der Sicherung (2 Uhr):
+
+```bash
+(crontab -l 2>/dev/null; echo '30 2 * * * sh $HOME/ResDesk/ops/backup-offsite.sh >> $HOME/backup-offsite.log 2>&1') | crontab -
+```
+
+Das Skript [ops/backup-offsite.sh](ops/backup-offsite.sh) kopiert nur (spiegelt nicht) und löscht im
+Bucket Dateien nach `OFFSITE_KEEP_DAYS` Tagen (Standard 60). Einmal pro Quartal lohnt sich ein
+**Wiederherstellungstest**: eine Datei aus dem Bucket holen (`rclone copy oci:resdesk-backups/<Datei>
+~/restore-test/`) und mit `gunzip -c <Datei> | head` prüfen, dass sie lesbar ist.
+
+**Schutzschichten:** Firewall (nur 22/80/443) → fail2ban → Caddy mit HTTPS, HSTS und Basic-Auth →
+ResDesk-Anmeldung (Mail-Code oder Passwort, nur freigeschaltete Mitglieder, Begrenzung pro IP und
+höchstens 5 Code-Mails pro Adresse und Stunde). Update: `git pull && docker compose up -d --build`.
+
 ## Tests
 
 ```bash
 npm test                              # API- und Unit-Tests
-npx playwright install chromium       # einmalig: Browser für die Browser-Tests
+npx playwright install chromium       # nur außerhalb des Dev-Containers nötig (dort automatisch erledigt)
 npm run test:e2e                      # Browser-Tests (baut die App und startet einen eigenen Server)
 npm run screenshots                   # Screenshots für die README neu erzeugen
 ```
