@@ -133,7 +133,8 @@ auth.post('/request-code', rateLimit('Code anfordern', 10, 15), async (c) => {
 auth.post('/verify', rateLimit('Code prüfen', 30, 15), async (c) => {
   const body = await readJson(c.req)
   const email = normalizeEmail(body.email)
-  const code = typeof body.code === 'string' ? body.code.trim() : ''
+  // Leerzeichen entfernen: beim Kopieren aus der Mail kann eines mitkommen
+  const code = typeof body.code === 'string' ? body.code.replace(/\s+/g, '') : ''
   const invalid = () => c.json({ error: 'Der Code ist ungültig oder abgelaufen.' }, 400)
   if (!email || !/^\d{8}$/.test(code)) return invalid()
 

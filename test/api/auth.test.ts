@@ -46,6 +46,13 @@ describe('Anmeldung per Code', () => {
     assert.equal(reused.status, 400, 'ein Code gilt nur einmal')
   })
 
+  it('akzeptiert einen Code mit mitkopiertem Leerzeichen', async () => {
+    await call(null, 'POST', '/auth/request-code', { email: EMAIL })
+    const code = codeFromOutbox()!
+    const res = await call(null, 'POST', '/auth/verify', { email: EMAIL, code: ` ${code.slice(0, 4)} ${code.slice(4)} ` })
+    assert.equal(res.status, 200)
+  })
+
   it('sendet innerhalb einer Minute keinen neuen Code', async () => {
     await call(null, 'POST', '/auth/request-code', { email: EMAIL })
     await call(null, 'POST', '/auth/request-code', { email: EMAIL })

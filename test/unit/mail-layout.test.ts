@@ -31,10 +31,11 @@ describe('Mail-Layout', () => {
     )
   })
 
-  it('zeigt den Anmeldecode in Vierergruppen', () => {
+  it('zeigt den Anmeldecode in zwei Hälften, ohne Leerzeichen dazwischen (Kopieren!)', () => {
     const { text, html } = renderMail({ title: 'Code', code: '12345678' })
-    assert.match(text, /1234 5678/)
-    assert.match(html, /1234 5678/)
+    assert.match(text, /^12345678$/)
+    assert.match(html, />1234<\/span><span[^>]*>5678<\/span>/, 'direkt aneinander, nur optisch getrennt')
+    assert.doesNotMatch(html, /1234 5678/)
   })
 
   it('lässt den Knopf weg, wenn APP_URL fehlt', () => {

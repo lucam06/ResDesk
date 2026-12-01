@@ -41,8 +41,11 @@ const COLORS = {
 export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** Code in Vierergruppen: 12345678 → 1234 5678 */
-const groupCode = (code: string) => code.replace(/(\d{4})(?=\d)/g, '$1 ')
+/**
+ * Code in zwei Hälften teilen (12345678 → 1234 | 5678). Im HTML trennt sie nur ein Abstand und kein
+ * Leerzeichen, damit beim Kopieren und Einfügen genau die 8 Ziffern landen.
+ */
+const splitCode = (code: string): [string, string] => [code.slice(0, 4), code.slice(4)]
 
 export function renderMail(content: MailContent): RenderedMail {
   const link = config.appUrl ? `${config.appUrl}/` : null
@@ -54,7 +57,7 @@ function renderText(c: MailContent, button: { label: string; url: string } | nul
   const parts: string[] = []
   if (c.greeting) parts.push(c.greeting)
   if (c.paragraphs?.length) parts.push(c.paragraphs.join('\n\n'))
-  if (c.code) parts.push(groupCode(c.code))
+  if (c.code) parts.push(c.code)
   if (c.facts?.length) parts.push(c.facts.map(([label, value]) => `${label}: ${value}`).join('\n'))
   if (c.items?.length) parts.push(c.items.map((item) => `- ${item}`).join('\n'))
   if (button) parts.push(`${button.label}: ${button.url}`)
@@ -74,10 +77,12 @@ function renderHtml(c: MailContent, button: { label: string; url: string } | nul
   for (const text of c.paragraphs ?? []) blocks.push(p(escapeHtml(text)))
 
   if (c.code) {
+    const codeHalves = splitCode(escapeHtml(c.code))
     blocks.push(
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr>` +
         `<td align="center" style="background:${COLORS.primarySoft};border-radius:12px;padding:18px 12px;">` +
-        `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:4px;color:${COLORS.primary};">${escapeHtml(groupCode(c.code))}</span>` +
+        `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:4px;color:${COLORS.primary};">${codeHalves[0]}</span>` +
+        `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:4px;color:${COLORS.primary};margin-left:18px;">${codeHalves[1]}</span>` +
         `</td></tr></table>`,
     )
   }
