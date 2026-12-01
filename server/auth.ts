@@ -10,7 +10,7 @@ import { sql } from './db.ts'
 import { readJson } from './http.ts'
 import { sendLoginCode } from './mail.ts'
 import { DUMMY_HASH, hashPassword, passwordProblem, verifyPassword } from './password.ts'
-import { rateLimit } from './security.ts'
+import { keyLimiter, rateLimit } from './security.ts'
 
 const SESSION_COOKIE = 'resdesk_session'
 const SESSION_DAYS = 30
@@ -19,6 +19,10 @@ const CODE_RESEND_SECONDS = 60
 const MAX_ATTEMPTS = 5
 const PASSWORD_MAX_FAILS = 5 // danach ist die Passwort-Anmeldung kurz gesperrt
 const PASSWORD_LOCK_MINUTES = 15
+const CODE_MAILS_PER_HOUR = 5 // pro Adresse, egal von welcher IP: gegen Mail-Fluten an Mitglieder
+
+/** Gesendete Code-Mails pro Adresse (öffentlich, damit Tests den Zähler zurücksetzen können) */
+export const codeMailLimiter = keyLimiter(CODE_MAILS_PER_HOUR, 60)
 
 export interface Member {
   email: string
@@ -107,7 +111,7 @@ auth.post('/request-code', rateLimit('Code anfordern', 10, 15), async (c) => {
       select 1 from login_codes
       where email = ${email}
         and created_at > now() - make_interval(secs => ${CODE_RESEND_SECONDS})`
-    if (!recent) {
+    if (!recent && codeMailLimiter.hit(email)) {
       const code = String(randomInt(0, 100_000_000)).padStart(8, '0')
       const expiresAt = new Date(Date.now() + CODE_MINUTES * 60_000)
       await sql`

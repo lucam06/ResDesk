@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import { call, cookieFrom, member, outbox, session, sql } from './helpers.ts'
+import { codeMailLimiter } from '../../server/auth.ts'
 
 const EMAIL = 'anna@example.com'
 
@@ -9,6 +10,7 @@ beforeEach(async () => {
   await sql`truncate login_codes`
   await sql`update members set password_hash = null, failed_logins = 0, login_locked_until = null`
   outbox.length = 0
+  codeMailLimiter.reset()
 })
 after(() => sql.end())
 
@@ -48,6 +50,15 @@ describe('Anmeldung per Code', () => {
     await call(null, 'POST', '/auth/request-code', { email: EMAIL })
     await call(null, 'POST', '/auth/request-code', { email: EMAIL })
     assert.equal(outbox.length, 1)
+  })
+
+  it('schickt pro Adresse höchstens 5 Codes pro Stunde – auch bei wechselnden Absendern', async () => {
+    for (let i = 0; i < 8; i++) {
+      await sql`truncate login_codes` // Mindestabstand von 1 Minute hier ausklammern
+      const res = await call(null, 'POST', '/auth/request-code', { email: EMAIL }, { ip: `192.0.2.${100 + i}` })
+      assert.equal(res.status, 200, 'die Antwort bleibt gleich, nur die Mail bleibt aus')
+    }
+    assert.equal(outbox.length, 5)
   })
 
   it('sperrt einen Code nach 5 Fehlversuchen', async () => {
