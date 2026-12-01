@@ -15,7 +15,8 @@
     "member": "node server/cli.ts",
     "typecheck": "vue-tsc --build",
     "test": "TZ=Europe/Berlin node --test --test-concurrency=1 \"test/**/*.test.ts\"",
-    "test:e2e": "TZ=Europe/Berlin playwright test"
+    "test:e2e": "TZ=Europe/Berlin playwright test",
+    "screenshots": "TZ=Europe/Berlin playwright test --config playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
