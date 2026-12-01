@@ -355,14 +355,38 @@ Oracle sperrt ausgehend Port 25, Port 587/465 geht. Du brauchst einen externen S
 `SMTP_*` und `MAIL_FROM` eintragen. Für die Absender-Domain SPF und DKIM einrichten, sonst landen
 die Codes im Spam.
 
-**7. Backups außerhalb der VM sichern**
+**7. Backups außerhalb der VM sichern** (Oracle Object Storage, 10 GiB gratis)
 
-`./backups` liegt auf derselben VM. Zusätzlich in Oracle *Object Storage* (20 GB gratis) kopieren,
-z. B. mit `rclone` per Cron:
+`./backups` liegt auf derselben VM. Fällt sie aus, sind die Sicherungen mit weg. Darum werden sie
+zusätzlich in einen Bucket kopiert.
+
+1. In der Oracle-Konsole: *Object Storage → Buckets → Create bucket*, Name `resdesk-backups`,
+   Tier *Standard*. Auf der Detailseite den **Namespace** notieren.
+2. Profil → *Customer secret keys* → *Generate secret key*. **Secret sofort kopieren** (wird nur einmal
+   angezeigt), dazu den *Access key*.
+3. Auf der VM rclone installieren und einen Zugang einrichten:
 
 ```bash
-rclone sync ~/ResDesk/backups oci:resdesk-backups   # Remote „oci“ vorher mit rclone config einrichten
+curl -fsSL https://rclone.org/install.sh | sudo bash
+rclone config      # n (neu) → Name: oci → Typ: s3 → Provider: Other
+                   # Access key und Secret eintragen, Region: eu-frankfurt-1 (oder deine),
+                   # Endpoint: https://NAMESPACE.compat.objectstorage.REGION.oraclecloud.com
+                   # alles andere mit Enter bestätigen
+rclone lsd oci:                                    # Test: der Bucket muss in der Liste stehen
+sh ~/ResDesk/ops/backup-offsite.sh                 # erste Kopie
+rclone ls oci:resdesk-backups                      # die Sicherungen sind jetzt im Bucket
 ```
+
+4. Täglich automatisch, eine halbe Stunde nach der Sicherung (2 Uhr):
+
+```bash
+(crontab -l 2>/dev/null; echo '30 2 * * * sh $HOME/ResDesk/ops/backup-offsite.sh >> $HOME/backup-offsite.log 2>&1') | crontab -
+```
+
+Das Skript [ops/backup-offsite.sh](ops/backup-offsite.sh) kopiert nur (spiegelt nicht) und löscht im
+Bucket Dateien nach `OFFSITE_KEEP_DAYS` Tagen (Standard 60). Einmal pro Quartal lohnt sich ein
+**Wiederherstellungstest**: eine Datei aus dem Bucket holen (`rclone copy oci:resdesk-backups/<Datei>
+~/restore-test/`) und mit `gunzip -c <Datei> | head` prüfen, dass sie lesbar ist.
 
 **Schutzschichten:** Firewall (nur 22/80/443) → fail2ban → Caddy mit HTTPS, HSTS und Basic-Auth →
 ResDesk-Anmeldung (Mail-Code oder Passwort, nur freigeschaltete Mitglieder, Begrenzung pro IP und
