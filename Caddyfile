@@ -25,7 +25,9 @@
 			roll_size 10mb
 			roll_keep 5
 		}
-		format json
+		format json {
+			time_format iso8601 # lesbar für fail2ban
+		}
 	}
 
 	reverse_proxy app:3000 {
