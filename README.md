@@ -284,7 +284,7 @@ docker compose start app
 
 ResDesk läuft in Oracles *Always Free*-Angebot. Davor steht **Caddy** (HTTPS-Zertifikat automatisch,
 HSTS, Basic-Auth als zweite Hürde vor der ResDesk-Anmeldung). **fail2ban** sperrt IP-Adressen mit
-vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain (z. B. von DuckDNS oder ipv64.net).
+vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain von ipv64.net.
 
 **1. VM anlegen**
 
@@ -296,9 +296,8 @@ vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain (z. B. von Duc
 
 **2. Subdomain auf die VM zeigen lassen**
 
-Beim DNS-Anbieter die Subdomain auf die öffentliche IP der VM zeigen lassen: bei DuckDNS auf
-duckdns.org beim Eintrag die IP in das Feld *current ip* schreiben und *update ip* klicken (bei
-ipv64.net: A-Eintrag, TTL 60). Prüfen: `nslookup deine-subdomain.duckdns.org`.
+Bei ipv64.net die Subdomain registrieren und einen **A-Eintrag** (TTL 60) auf die öffentliche
+(reservierte) IP der VM setzen. Prüfen: `nslookup deine-subdomain.ipv64.net`.
 
 **3. Server vorbereiten** (per SSH)
 
@@ -324,8 +323,8 @@ cp .env.example .env
 docker run --rm -it caddy:2 caddy hash-password    # Teampasswort eingeben → Hash kopieren
 ```
 
-In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://deine-subdomain.duckdns.org`,
-`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=deine-subdomain.duckdns.org`,
+In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://deine-subdomain.ipv64.net`,
+`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=deine-subdomain.ipv64.net`,
 `BASIC_AUTH_USER`, `BASIC_AUTH_HASH='…'` (**in einfachen Anführungszeichen**) sowie die SMTP-Daten.
 
 ```bash

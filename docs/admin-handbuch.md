@@ -15,7 +15,7 @@ Oracle Cloud, Sicherheit, Backups und Neuaufbau nach einem Ausfall.
 5. [Zugangsschutz und Sicherheit](#5-zugangsschutz-und-sicherheit)
 6. [Mailversand (Brevo)](#6-mailversand-brevo)
 7. [Oracle Cloud](#7-oracle-cloud)
-8. [Domain (DuckDNS)](#8-domain-duckdns)
+8. [Domain (ipv64)](#8-domain-ipv64)
 9. [Backups und Wiederherstellung](#9-backups-und-wiederherstellung)
 10. [Neuaufbau nach einem Ausfall](#10-neuaufbau-nach-einem-ausfall)
 11. [Fehlersuche](#11-fehlersuche)
@@ -284,12 +284,12 @@ bleibt die Domain gültig.
 
 ---
 
-## 8. Domain (DuckDNS)
+## 8. Domain (ipv64)
 
-ResDesk ist über eine DuckDNS-Subdomain erreichbar (`<deine-subdomain>.duckdns.org`), die auf die **reservierte IP** der VM zeigt.
+ResDesk ist über eine ipv64-Subdomain erreichbar (`<deine-subdomain>.ipv64.net`), die auf die **reservierte IP** der VM zeigt.
 
-- Die IP bei DuckDNS (duckdns.org, Feld **current ip**) muss mit der reservierten Oracle-IP übereinstimmen.
-- Der DuckDNS-**Token** (oben auf der DuckDNS-Seite) ist geheim; er steht in den Passwortmanager.
+- Der **A-Eintrag** der Subdomain bei ipv64.net (TTL 60) muss auf die reservierte Oracle-IP zeigen.
+- Die Zugangsdaten zum ipv64-Konto sind geheim; sie gehören in den Passwortmanager.
 - Dasselbe gilt für `APP_URL` und `SITE_ADDRESS` in der `.env`: beide enthalten die Domain.
 - Das HTTPS-Zertifikat holt und erneuert Caddy **automatisch** (Let's Encrypt). Es braucht Port 80 und 443 und eine funktionierende Domain.
 
@@ -377,7 +377,7 @@ Wenn die VM oder das Oracle-Konto weg ist. Rechne mit etwa einer Stunde.
 verschlüsselten Archiv) und eine **Datenbanksicherung** (Bucket oder Archiv).
 
 1. **Neue VM anlegen** (Ubuntu 24.04, Micro oder A1) und in der Security List Port 22, 80, 443 öffnen.
-2. **Reservierte IP** der neuen Instanz zuweisen (bei einem neuen Konto: neue IP reservieren) und die **DuckDNS-Adresse** darauf zeigen lassen.
+2. **Reservierte IP** der neuen Instanz zuweisen (bei einem neuen Konto: neue IP reservieren) und die **ipv64-Adresse** (A-Eintrag) darauf zeigen lassen.
 3. **Server vorbereiten** (per SSH):
    ```bash
    sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
@@ -407,7 +407,7 @@ verschlüsselten Archiv) und eine **Datenbanksicherung** (Bucket oder Archiv).
 
 | Beschwerde | Mögliche Ursache und Lösung |
 |---|---|
-| Seite lädt nicht | `docker compose ps` prüfen. Läuft `caddy`? Zeigt DuckDNS auf die richtige IP? Port 80/443 in der Security List offen? Eigene IP von fail2ban gesperrt (`fail2ban-client status caddy-resdesk`)? |
+| Seite lädt nicht | `docker compose ps` prüfen. Läuft `caddy`? Zeigt der ipv64-A-Eintrag auf die richtige IP? Port 80/443 in der Security List offen? Eigene IP von fail2ban gesperrt (`fail2ban-client status caddy-resdesk`)? |
 | Zertifikatsfehler | `docker compose logs --tail=50 caddy`. Zeigt die Domain auf die VM? Ports 80/443 erreichbar? |
 | Keine Login-Mails | `docker compose logs --tail=30 app`. `535 Authentication failed`: SMTP-Zugang prüfen (Abschnitt 6). Sonst Spam-Ordner, Brevo-Absender bestätigt? |
 | Basic-Auth-Fenster kommt immer wieder | Passwort falsch oder die IP wurde gesperrt. Mit `unbanip` freigeben. |
