@@ -297,7 +297,7 @@ vielen Fehlversuchen. Als Adresse dient eine kostenlose Subdomain von ipv64.net.
 **2. Subdomain auf die VM zeigen lassen**
 
 Bei ipv64.net die Subdomain registrieren und einen **A-Eintrag** (TTL 60) auf die öffentliche
-(reservierte) IP der VM setzen. Prüfen: `nslookup deine-subdomain.ipv64.net`.
+(reservierte) IP der VM setzen. Prüfen: `nslookup resdesk.ipv64.de`.
 
 **3. Server vorbereiten** (per SSH)
 
@@ -323,8 +323,8 @@ cp .env.example .env
 docker run --rm -it caddy:2 caddy hash-password    # Teampasswort eingeben → Hash kopieren
 ```
 
-In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://deine-subdomain.ipv64.net`,
-`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=deine-subdomain.ipv64.net`,
+In `.env` eintragen: `POSTGRES_PASSWORD`, `APP_URL=https://resdesk.ipv64.de`,
+`TRUST_PROXY=true`, `COMPOSE_PROFILES=https`, `SITE_ADDRESS=resdesk.ipv64.de`,
 `BASIC_AUTH_USER`, `BASIC_AUTH_HASH='…'` (**in einfachen Anführungszeichen**) sowie die SMTP-Daten.
 
 ```bash

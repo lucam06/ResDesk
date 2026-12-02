@@ -286,7 +286,7 @@ bleibt die Domain gültig.
 
 ## 8. Domain (ipv64)
 
-ResDesk ist über eine ipv64-Subdomain erreichbar (`<deine-subdomain>.ipv64.net`), die auf die **reservierte IP** der VM zeigt.
+ResDesk ist über eine ipv64-Subdomain erreichbar (`resdesk.ipv64.de`), die auf die **reservierte IP** der VM zeigt.
 
 - Der **A-Eintrag** der Subdomain bei ipv64.net (TTL 60) muss auf die reservierte Oracle-IP zeigen.
 - Die Zugangsdaten zum ipv64-Konto sind geheim; sie gehören in den Passwortmanager.
